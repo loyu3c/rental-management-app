@@ -43,4 +43,57 @@
         <item name="android:textSize">14sp</item>
         <item name="android:minHeight">48dp</item>
     </style>
+    <style name="TechBaseTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#165BA8</item>
+        <item name="android:colorPrimaryDark">#09121F</item>
+        <item name="android:colorAccent">#65DEFF</item>
+        <item name="android:colorControlHighlight">#3365DEFF</item>
+        <item name="android:colorControlActivated">#65DEFF</item>
+        <item name="android:colorControlNormal">#A9BBD1</item>
+        <item name="android:colorButtonNormal">#132238</item>
+        <item name="android:colorBackground">#09121F</item>
+        <item name="android:colorBackgroundFloating">#132238</item>
+        <item name="android:windowBackground">#09121F</item>
+        <item name="android:textColorPrimary">#E5EFFA</item>
+        <item name="android:textColorSecondary">#A9BBD1</item>
+        <item name="android:textColorHint">#8197B2</item>
+        <item name="android:statusBarColor">#09121F</item>
+        <item name="android:navigationBarColor">#09121F</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:alertDialogTheme">@style/TechDialogTheme</item>
+        <item name="android:datePickerDialogTheme">@style/TechDialogTheme</item>
+        <item name="android:buttonStyle">@style/TechButton</item>
+    </style>
+    <style name="TechAppTheme" parent="TechBaseTheme"/>
+    <style name="TechDialogTheme" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#65DEFF</item>
+        <item name="android:colorControlActivated">#65DEFF</item>
+        <item name="android:colorControlNormal">#A9BBD1</item>
+        <item name="android:colorControlHighlight">#3365DEFF</item>
+        <item name="android:colorBackground">#132238</item>
+        <item name="android:colorBackgroundFloating">#132238</item>
+        <item name="android:textColorPrimary">#E5EFFA</item>
+        <item name="android:textColorSecondary">#A9BBD1</item>
+        <item name="android:textColorHint">#8197B2</item>
+        <item name="android:buttonStyle">@style/TechButton</item>
+        <item name="android:buttonBarButtonStyle">@style/TechDialogButton</item>
+    </style>
+    <style name="TechButton" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/tech_button</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">#65DEFF</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingLeft">16dp</item>
+        <item name="android:paddingRight">16dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+    <style name="TechDialogButton" parent="android:style/Widget.Material.Button.Borderless">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">#65DEFF</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
 </resources>

@@ -30,7 +30,7 @@ final class PhotoViewerView extends View {
         while(Math.max(options.outWidth,options.outHeight)/options.inSampleSize>2048)options.inSampleSize*=2;
         bitmap=BitmapFactory.decodeFile(file.getPath(),options);
         if(bitmap==null)throw new IOException("無法讀取照片");
-        setBackgroundColor(Color.rgb(35,32,29));setContentDescription("照片大圖，可雙指縮放、拖曳及雙點還原");
+        boolean tech=AppAppearance.TECH.equals(AppAppearance.normalize(context.getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("style",AppAppearance.WARM)));setBackgroundColor(tech?AppAppearance.color(true,AppAppearance.Role.BACKGROUND):Color.rgb(35,32,29));setContentDescription("照片大圖，可雙指縮放、拖曳及雙點還原");
         pinch=new ScaleGestureDetector(context,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             @Override public boolean onScale(ScaleGestureDetector detector){
                 float next=Math.max(1,Math.min(5,zoom*detector.getScaleFactor()));
