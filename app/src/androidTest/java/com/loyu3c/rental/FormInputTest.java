@@ -213,4 +213,16 @@ public class FormInputTest {
         open("leaseLedger",new Class<?>[]{JSONObject.class},lease);assertTrue(awaitLabel("租約更多操作",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("修改租約",false);reviewScreenshot("appearance-tech-menu.png");instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();awaitLabel("租約更多操作",true);instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();awaitLabel("暖色帳本",false);
     }
 
+
+    @Test public void transfersAppearInIncomeExpenseListAndOverviewWithoutInflatingTotals()throws Exception{
+        Context context=instrumentation.getTargetContext();org.json.JSONArray accounts=new org.json.JSONArray(context.getSharedPreferences("catalog",0).getString("accounts","[]"));accounts.put(new JSONObject().put("id","bank").put("name","Test bank").put("type","銀行").put("start","2026-01-01").put("opening",10000).put("propertyId",""));
+        org.json.JSONArray transfers=new org.json.JSONArray().put(Bookkeeping.transfer("2026-11-15","bank","a",3000,"提款測試"));
+        transfers.put(Bookkeeping.transfer("2026-11-14","a","bank",1000,"存款測試").put("void",true).put("voidReason","重複記錄").put("voidedAt","2026-11-15T00:00:00Z"));
+        context.getSharedPreferences("catalog",0).edit().putString("accounts",accounts.toString()).putString("transfers",transfers.toString()).putString("incomes",new org.json.JSONArray().put(Income.create("2026-11-15","bank","利息收入","利息測試",25)).toString()).commit();java.util.Map<String,?> before=new java.util.HashMap<>(context.getSharedPreferences("catalog",0).getAll());
+        listSection(2,0);awaitLabel("收入 $25｜支出 $0",false);awaitLabel("2026-11 · 收入 $25／支出 $0",false);awaitLabel("轉帳（不計收支）",false);awaitLabel("Test bank → Test cash",false);reviewScreenshot("ledger-with-transfers.png");
+        AccessibilityNodeInfo row=awaitLabel("提款測試",false);while(row!=null&&!row.isClickable())row=row.getParent();assertNotNull(row);assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("轉帳更多操作",true);awaitLabel("Test bank → Test cash",false);assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);
+        assertTrue(awaitLabel("開啟收支全貌檢視",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("提款測試",false);awaitLabel("收入 $25｜支出 $0",false);assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);
+        assertTrue(awaitLabel("已撤銷／作廢",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("已撤銷 · 存款測試",false);
+        listSection(2,1);awaitLabel("轉帳 $3,000",false);awaitLabel("2026-11 · 轉帳 $3,000",false);assertEquals(before,context.getSharedPreferences("catalog",0).getAll());
+    }
 }
