@@ -10,11 +10,15 @@ public final class Income {
         return new JSONObject().put("id",UUID.randomUUID().toString()).put("date",date).put("accountId",account).put("category",category.trim()).put("description",description.trim()).put("amount",amount).put("income",true).put("void",false);
     }
     public static long total(JSONArray rows,String start,String end,String account)throws JSONException{
+        return sum(rows,start,end,account,false);
+    }
+    public static long cashTotal(JSONArray rows,String start,String end,String account)throws JSONException{return sum(rows,start,end,account,true);}
+    private static long sum(JSONArray rows,String start,String end,String account,boolean cash)throws JSONException{
         LocalDate.parse(start);LocalDate.parse(end);long sum=0;
-        for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);if(!r.optBoolean("void")&&(account==null||account.equals(r.getString("accountId")))&&r.getString("date").compareTo(start)>=0&&r.getString("date").compareTo(end)<=0)sum=Math.addExact(sum,Ledger.money(r,"amount"));}return sum;
+        for(int i=0;i<rows.length();i++){JSONObject r=rows.getJSONObject(i);if(!r.optBoolean("void")&&(cash||!MovementStats.excluded(r))&&(account==null||account.equals(r.getString("accountId")))&&r.getString("date").compareTo(start)>=0&&r.getString("date").compareTo(end)<=0)sum=Math.addExact(sum,Ledger.money(r,"amount"));}return sum;
     }
     private static void row(JSONObject r,Set<String> accounts)throws JSONException{
-        create(r.getString("date"),r.getString("accountId"),r.getString("category"),r.getString("description"),Ledger.money(r,"amount"));
+        MovementStats.validate(r);create(r.getString("date"),r.getString("accountId"),r.getString("category"),r.getString("description"),Ledger.money(r,"amount"));
         if(!r.getBoolean("income")||!accounts.contains(r.getString("accountId")))throw new IllegalArgumentException("收入帳戶不存在");r.getBoolean("void");
     }
     public static void validate(JSONObject backup)throws JSONException{

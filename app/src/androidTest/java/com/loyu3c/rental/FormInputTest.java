@@ -18,7 +18,7 @@ import org.junit.runner.RunWith;
 import java.lang.reflect.Method;
 import static org.junit.Assert.*;
 
-/** Runs on a real emulator window/IME, not a mocked EditText. Never confirms transactions. */
+/** Runs on a real emulator window/IME, not a mocked EditText. Transactions use isolated test-only catalog data. */
 @RunWith(AndroidJUnit4.class)
 public class FormInputTest {
     private Instrumentation instrumentation;
@@ -224,5 +224,18 @@ public class FormInputTest {
         assertTrue(awaitLabel("開啟收支全貌檢視",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("提款測試",false);awaitLabel("收入 $25｜支出 $0",false);assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);
         assertTrue(awaitLabel("已撤銷／作廢",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("已撤銷 · 存款測試",false);
         listSection(2,1);awaitLabel("轉帳 $3,000",false);awaitLabel("2026-11 · 轉帳 $3,000",false);assertEquals(before,context.getSharedPreferences("catalog",0).getAll());
+    }
+
+    @Test public void excludedIncomeAndExpenseCanBeEditedAndKeepCashAndHistory()throws Exception{
+        Context context=instrumentation.getTargetContext();String day=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei")).toString();
+        JSONObject income=Income.create(day,"a","其他收入","外部轉入測試",3000).put("excludeFromTotals",true),expense=Bookkeeping.expense(day,"a",ExpenseCategories.defaults().getJSONObject(0).getString("id"),"外部轉出測試",1000,new org.json.JSONArray().put(new JSONObject().put("propertyId","p").put("amount",1000))).put("excludeFromTotals",true);
+        context.getSharedPreferences("catalog",0).edit().putString("incomes",new org.json.JSONArray().put(income).toString()).putString("expenses",new org.json.JSONArray().put(expense).toString()).commit();
+        listSection(2,0);awaitLabel("收入 $0｜支出 $0",false);awaitLabel("外部轉入測試",false);awaitLabel("外部轉出測試",false);awaitLabel("不計收支",false);reviewScreenshot("excluded-warm-list.png");
+        switchStyle(true);awaitLabel("不計收支",false);reviewScreenshot("excluded-tech-list.png");
+        open("editExpense",new Class<?>[]{JSONObject.class},expense);AccessibilityNodeInfo choice=awaitLabel("不列入收支統計",true);assertTrue(choice.isChecked());assertTrue(choice.performAction(AccessibilityNodeInfo.ACTION_CLICK));assertTrue(awaitLabel("核對",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("統計：計入收支",false);assertTrue(awaitLabel("確認修改",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);awaitLabel("收入 $0｜支出 $1,000",false);
+        JSONObject savedExpense=new org.json.JSONArray(context.getSharedPreferences("catalog",0).getString("expenses","[]")).getJSONObject(0);assertFalse(savedExpense.getBoolean("excludeFromTotals"));assertTrue(savedExpense.getJSONArray("history").getJSONObject(0).getJSONObject("previous").getBoolean("excludeFromTotals"));
+        open("incomeForm",new Class<?>[]{JSONObject.class},income);choice=awaitLabel("不列入收支統計",true);assertTrue(choice.isChecked());reviewScreenshot("excluded-income-form.png");assertTrue(choice.performAction(AccessibilityNodeInfo.ACTION_CLICK));assertTrue(awaitLabel("核對",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("統計：計入收支",false);assertTrue(awaitLabel("確認入帳",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);awaitLabel("收入 $3,000｜支出 $1,000",false);
+        org.json.JSONArray savedIncome=new org.json.JSONArray(context.getSharedPreferences("catalog",0).getString("incomes","[]"));assertFalse(savedIncome.getJSONObject(0).getBoolean("excludeFromTotals"));assertTrue(savedIncome.getJSONObject(0).getJSONArray("history").getJSONObject(0).getJSONObject("previous").getBoolean("excludeFromTotals"));
+        JSONObject account=new org.json.JSONArray(context.getSharedPreferences("catalog",0).getString("accounts","[]")).getJSONObject(0);assertEquals(2000,Bookkeeping.balance(account,day,new org.json.JSONArray(),new org.json.JSONArray().put(savedExpense),new org.json.JSONArray(),new org.json.JSONArray(),new org.json.JSONArray(),savedIncome));
     }
 }

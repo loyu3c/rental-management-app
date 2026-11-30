@@ -6,7 +6,7 @@ import org.json.JSONObject;
 final class MovementTotals {
     long expenses, transfers;
     void add(JSONObject movement) {
-        if(movement.optBoolean("void"))return;
+        if(movement.optBoolean("void")||MovementStats.excluded(movement))return;
         long amount=movement.optLong("amount");
         if(movement.has("fromId"))transfers=Math.addExact(transfers,amount);
         else expenses=Math.addExact(expenses,amount);

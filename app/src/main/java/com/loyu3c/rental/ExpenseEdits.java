@@ -20,7 +20,7 @@ public final class ExpenseEdits {
         String last="";for(int i=0;i<history.length();i++){
             JSONObject entry=history.getJSONObject(i),old=entry.getJSONObject("previous");Instant.parse(entry.getString("changedAt"));
             if(!row.getString("id").equals(old.getString("id"))||old.has("history")||old.getBoolean("void"))throw new IllegalArgumentException("修改前版本無效");
-            Bookkeeping.expense(old.getString("date"),old.getString("accountId"),old.getString("category"),old.getString("description"),Ledger.money(old,"amount"),old.getJSONArray("splits"));
+            MovementStats.validate(old);Bookkeeping.expense(old.getString("date"),old.getString("accountId"),old.getString("category"),old.getString("description"),Ledger.money(old,"amount"),old.getJSONArray("splits"));
             last=entry.getString("changedAt");
         }
         if(!last.equals(row.getString("editedAt")))throw new IllegalArgumentException("修改時間不一致");

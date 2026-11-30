@@ -56,10 +56,10 @@ public final class Bookkeeping {
         return Math.addExact(balance(account,date,receipts,expenses,transfers,deposits),Settlements.cashflow(account.getString("id"),account.getString("start"),date,settlements));
     }
     public static long balance(JSONObject account,String date,JSONArray receipts,JSONArray expenses,JSONArray transfers,JSONArray deposits,JSONArray settlements,JSONArray incomes)throws JSONException{
-        return Math.addExact(balance(account,date,receipts,expenses,transfers,deposits,settlements),Income.total(incomes,account.getString("start"),date,account.getString("id")));
+        return Math.addExact(balance(account,date,receipts,expenses,transfers,deposits,settlements),Income.cashTotal(incomes,account.getString("start"),date,account.getString("id")));
     }
     public static long expenseTotal(JSONArray expenses,String start,String end,String propertyId) throws JSONException {
-        long n=0;for(int i=0;i<expenses.length();i++){JSONObject r=expenses.getJSONObject(i);if(r.optBoolean("void")||!inRange(r,start,end))continue;
+        long n=0;for(int i=0;i<expenses.length();i++){JSONObject r=expenses.getJSONObject(i);if(r.optBoolean("void")||MovementStats.excluded(r)||!inRange(r,start,end))continue;
             if(propertyId==null)n=Math.addExact(n,Ledger.money(r,"amount"));else{JSONArray splits=r.getJSONArray("splits");for(int j=0;j<splits.length();j++)if(propertyId.equals(splits.getJSONObject(j).getString("propertyId")))n=Math.addExact(n,Ledger.money(splits.getJSONObject(j),"amount"));}}
         return n;
     }
@@ -82,7 +82,7 @@ public final class Bookkeeping {
         }
         for(int i=0;i<receipts.length();i++){JSONObject r=receipts.getJSONObject(i);if(!r.optString("accountId").isEmpty()&&!accountIds.contains(r.getString("accountId")))throw new IllegalArgumentException("收款帳戶不存在");}
         for(int i=0;i<expenses.length();i++){JSONObject r=expenses.getJSONObject(i);if(r.getString("id").isEmpty()||!ids.add(r.getString("id"))||!accountIds.contains(r.getString("accountId")))throw new IllegalArgumentException("支出帳戶或ID無效");
-            ExpenseEdits.validate(r);r.getBoolean("void");expense(r.getString("date"),r.getString("accountId"),r.getString("category"),r.getString("description"),Ledger.money(r,"amount"),r.getJSONArray("splits"));
+            MovementStats.validate(r);ExpenseEdits.validate(r);r.getBoolean("void");expense(r.getString("date"),r.getString("accountId"),r.getString("category"),r.getString("description"),Ledger.money(r,"amount"),r.getJSONArray("splits"));
             JSONArray history=r.optJSONArray("history");if(history!=null)for(int hi=0;hi<history.length();hi++){
                 JSONObject old=history.getJSONObject(hi).getJSONObject("previous");if(!accountIds.contains(old.getString("accountId")))throw new IllegalArgumentException("修改紀錄的帳戶不存在");
                 if(backup.has("expenseCategories")){boolean found=false;JSONArray cats=backup.getJSONArray("expenseCategories");for(int ci=0;ci<cats.length();ci++)if(cats.getJSONObject(ci).getString("id").equals(old.getString("category")))found=true;if(!found)throw new IllegalArgumentException("修改紀錄的類別不存在");}
