@@ -239,7 +239,7 @@ public class FormInputTest {
         JSONObject account=new org.json.JSONArray(context.getSharedPreferences("catalog",0).getString("accounts","[]")).getJSONObject(0);assertEquals(2000,Bookkeeping.balance(account,day,new org.json.JSONArray(),new org.json.JSONArray().put(savedExpense),new org.json.JSONArray(),new org.json.JSONArray(),new org.json.JSONArray(),savedIncome));
     }
 
-    private void tapVisibleLabel(String label){AccessibilityNodeInfo node=awaitLabel(label,false);android.graphics.Rect bounds=new android.graphics.Rect();node.getBoundsInScreen(bounds);assertFalse("Visible touch target for "+label,bounds.isEmpty());long down=SystemClock.uptimeMillis();instrumentation.sendPointerSync(android.view.MotionEvent.obtain(down,down,android.view.MotionEvent.ACTION_DOWN,bounds.centerX(),bounds.centerY(),0));instrumentation.sendPointerSync(android.view.MotionEvent.obtain(down,SystemClock.uptimeMillis(),android.view.MotionEvent.ACTION_UP,bounds.centerX(),bounds.centerY(),0));instrumentation.waitForIdleSync();}
+    private void tapVisibleLabel(String label){AccessibilityNodeInfo node=awaitLabel(label,false);android.graphics.Rect bounds=new android.graphics.Rect(),previous=new android.graphics.Rect();node.getBoundsInScreen(bounds);long until=SystemClock.uptimeMillis()+2000;do{previous.set(bounds);SystemClock.sleep(150);if(node.refresh())node.getBoundsInScreen(bounds);if(bounds.equals(previous))break;}while(SystemClock.uptimeMillis()<until);assertFalse("Visible touch target for "+label,bounds.isEmpty());long down=SystemClock.uptimeMillis();instrumentation.sendPointerSync(android.view.MotionEvent.obtain(down,down,android.view.MotionEvent.ACTION_DOWN,bounds.centerX(),bounds.centerY(),0));instrumentation.sendPointerSync(android.view.MotionEvent.obtain(down,SystemClock.uptimeMillis(),android.view.MotionEvent.ACTION_UP,bounds.centerX(),bounds.centerY(),0));instrumentation.waitForIdleSync();}
     private AccessibilityNodeInfo clickableRow(String label){AccessibilityNodeInfo node=awaitLabel(label,false);while(node!=null&&!node.isClickable())node=node.getParent();assertNotNull("Clickable row for "+label,node);return node;}
     @Test public void propertyUnitAndOwnerCardsAreCompactAndPreserveNavigationAndData()throws Exception{
         Context context=instrumentation.getTargetContext();org.json.JSONArray properties=new org.json.JSONArray(),units=new org.json.JSONArray(),leases=new org.json.JSONArray();String today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei")).toString();
@@ -263,8 +263,15 @@ public class FormInputTest {
         if(discard!=null){assertTrue(discard.performAction(AccessibilityNodeInfo.ACTION_CLICK));instrumentation.waitForIdleSync();}
         awaitLabel("暖色帳本",false);
     }
+    private AccessibilityNodeInfo surveyScrollable(AccessibilityNodeInfo node){
+        if(node==null)return null;if(node.isScrollable())return node;
+        for(int i=0;i<node.getChildCount();i++){AccessibilityNodeInfo found=surveyScrollable(node.getChild(i));if(found!=null)return found;}return null;
+    }
     private void surveyPanel(String style,String method,String expected,Class<?>[] types,Object... args)throws Exception{
-        open(method,types,args);awaitLabel(expected,false);reviewScreenshot("survey-"+style+"-"+method+".png");closeSurveyPage();
+        open(method,types,args);awaitLabel(expected,false);reviewScreenshot("survey-"+style+"-"+method+".png");
+        AccessibilityNodeInfo scroll=surveyScrollable(instrumentation.getUiAutomation().getRootInActiveWindow());boolean moved=false;
+        for(int i=0;scroll!=null&&i<8;i++){if(!scroll.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;moved=true;instrumentation.waitForIdleSync();if(!scroll.refresh())break;}
+        if(moved)reviewScreenshot("survey-"+style+"-"+method+"-bottom.png");closeSurveyPage();
     }
     @Test public void remainingListsShowMoreRecordsAndKeepFullNamesAndExplanations()throws Exception{
         Context context=instrumentation.getTargetContext();java.time.LocalDate today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei"));org.json.JSONArray leases=new org.json.JSONArray(),units=new org.json.JSONArray();
@@ -286,7 +293,7 @@ public class FormInputTest {
         for(boolean tech:new boolean[]{false,true}){
             listSection(0,0);if(tech)switchStyle(true);String style=tech?"tech":"warm";
             int[] counts={1,2,3,2,3};for(int page=0;page<counts.length;page++)for(int section=0;section<counts[page];section++){listSection(page,section);awaitLabel("暖色帳本",false);reviewScreenshot("survey-"+style+"-main-"+page+"-"+section+".png");}
-            open("openUnit",json,unit);awaitLabel("新增租約",true);reviewScreenshot("survey-"+style+"-unit.png");instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();listSection(0,0);
+            listSection(3,0);open("openUnit",json,unit);awaitLabel("新增租約",true);reviewScreenshot("survey-"+style+"-unit.png");instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();listSection(0,0);
             open("leaseLedger",json,lease);for(String tab:new String[]{"概況","帳務","押金／結算","附件"}){assertTrue(awaitLabel(tab,true).performAction(AccessibilityNodeInfo.ACTION_CLICK));reviewScreenshot("survey-"+style+"-lease-"+tab.replace("／","-")+".png");}closeSurveyPage();
             for(String[] panel:new String[][]{{"taskOverview","待辦總覽"},{"leaseAlerts","到期事項"},{"paymentHistory","收款紀錄"},{"depositOverview","押金總覽"},{"settlementOverview","退租結算總覽"},{"accountsDialog","資金帳戶"},{"ownerManager","房東與歸屬"},{"ownerReport","每月總覽"},{"expenseReport","收支報表"},{"settingsScreen","App 版本"},{"categoryManager","支出類別管理"},{"linkReceipts","對應／更正收款帳戶"},{"ledgerOverview","收支全貌"}})surveyPanel(style,panel[0],panel[1],none);
             surveyPanel(style,"tenantReport","租客專屬報表預覽",new Class<?>[]{String.class},"l");
