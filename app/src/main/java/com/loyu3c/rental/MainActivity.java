@@ -89,26 +89,27 @@ public class MainActivity extends Activity {
     private TextView text(String value, int size, int color) {
         TextView view = new TextView(this) { @Override public void setText(CharSequence value,BufferType type) { super.setText(value==null?null:display(value.toString()),type); } };
         view.setText(value); view.setTextSize(size); view.setTextColor(color);
-        view.setPadding(0, dp(6), 0, dp(6)); return view;
+        view.setPadding(0, dp(3), 0, dp(3)); return view;
     }
     private LinearLayout card(String heading, String detail) {
         LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(18), dp(12), dp(18), dp(12));
+        box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(12), dp(8), dp(12), dp(8));
         GradientDrawable background = new GradientDrawable();
         background.setColor(uiColor(Color.rgb(255, 252, 247))); background.setCornerRadius(dp(AppAppearance.radius(techStyle,16)));background.setStroke(dp(1),uiColor(Color.rgb(237,227,214))); box.setBackground(background);
-        TextView title = text(heading, 18, uiColor(Color.rgb(77, 57, 39))); title.setTypeface(null, Typeface.BOLD);
-        box.addView(title); box.addView(text(detail, 15, uiColor(Color.rgb(115, 102, 87))));
+        TextView title = text(heading, 15, uiColor(Color.rgb(77, 57, 39))); title.setTypeface(null, Typeface.BOLD);
+        title.setPadding(0,0,0,0);box.addView(title);
+        if(!detail.isEmpty()){TextView description=text(detail,13,uiColor(Color.rgb(115,102,87)));description.setPadding(0,dp(3),0,0);box.addView(description);}
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.setMargins(0, dp(8), 0, dp(8)); body.addView(box, params); return box;
+        params.setMargins(0, dp(3), 0, dp(3)); body.addView(box, params); return box;
     }
     private void render() {
         if(mainScroll!=null)pageScrolls.put(renderedPageKey,mainScroll.getScrollY());
         renderedPageKey=selected+":"+sections[selected]+(selected==3&&sections[3]==0?":"+propertyId+":"+unitId:"");
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(uiColor(Color.rgb(248, 244, 237)));if(techStyle)root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{AppAppearance.color(true,AppAppearance.Role.BACKGROUND),AppAppearance.color(true,AppAppearance.Role.RAISED)})); root.setPadding(dp(16), dp(16), dp(16), dp(8));
-        TextView heading = text("暖色帳本 / " + tabs[selected], 26, uiColor(Color.rgb(83, 60, 40)));
+        root.setBackgroundColor(uiColor(Color.rgb(248, 244, 237)));if(techStyle)root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{AppAppearance.color(true,AppAppearance.Role.BACKGROUND),AppAppearance.color(true,AppAppearance.Role.RAISED)})); root.setPadding(dp(12), dp(6), dp(12), dp(4));
+        TextView heading = text("暖色帳本 / " + tabs[selected], 22, uiColor(Color.rgb(83, 60, 40)));
         heading.setTypeface(null, Typeface.BOLD);LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);if(selected==3&&sections[3]==0&&!propertyId.isEmpty()){Button back=iconButton(R.drawable.action_back,"返回上一層不動產");back.setOnClickListener(v->onBackPressed());toolbar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));heading.setText("不動產");heading.setTextSize(22);toolbar.addView(heading,headerTitleParams());}else toolbar.addView(heading,new LinearLayout.LayoutParams(0,-2,1));Button settings=iconButton(R.drawable.action_settings,"設定");settings.setOnClickListener(v->settingsScreen());toolbar.addView(settings,new LinearLayout.LayoutParams(dp(48),dp(48)));root.addView(toolbar);
-        if(selected!=1&&selected!=2)root.addView(text("整合測試版 · 資料存在手機；"+(getSharedPreferences("googleSync",MODE_PRIVATE).contains("connection")?"Google已設定（手動同步）":"Google同步未設定"), 13, uiColor(Color.rgb(137, 83, 15))));
+
         if(selected>0)secondaryTabs(root);
         ScrollView scroll = new ScrollView(this);mainScroll=scroll;
         body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); scroll.addView(body);
@@ -146,7 +147,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < tabs.length; i++) {
             final int index = i;
             int[] icons={R.drawable.nav_home,R.drawable.nav_money,R.drawable.nav_ledger,R.drawable.nav_property,R.drawable.nav_report};
-            LinearLayout button=new LinearLayout(this);button.setOrientation(LinearLayout.VERTICAL);button.setGravity(Gravity.CENTER);button.setPadding(dp(2),dp(8),dp(2),dp(8));button.setMinimumHeight(dp(64));
+            LinearLayout button=new LinearLayout(this);button.setOrientation(LinearLayout.VERTICAL);button.setGravity(Gravity.CENTER);button.setPadding(dp(2),dp(4),dp(2),dp(4));button.setMinimumHeight(dp(56));
             ImageView icon=new ImageView(this);icon.setImageResource(icons[i]);icon.setColorFilter(i==selected?uiColor(Color.rgb(104,70,39)):uiColor(Color.rgb(115,112,106)));icon.setScaleType(ImageView.ScaleType.FIT_CENTER);button.addView(icon,new LinearLayout.LayoutParams(dp(22),dp(22)));
             TextView label=text(tabs[i],12,i==selected?uiColor(Color.rgb(104,70,39)):uiColor(Color.DKGRAY));label.setGravity(Gravity.CENTER);label.setPadding(0,dp(4),0,0);label.setIncludeFontPadding(false);button.addView(label,new LinearLayout.LayoutParams(-1,-2));
             GradientDrawable navBg=new GradientDrawable();navBg.setColor(i==selected?uiColor(Color.rgb(232,213,187)):uiColor(Color.rgb(248,244,237)));navBg.setCornerRadius(dp(AppAppearance.radius(techStyle,12)));button.setBackground(surface(i==selected?uiColor(Color.rgb(232,213,187)):uiColor(Color.rgb(248,244,237)),12));button.setClickable(true);button.setFocusable(true);button.setContentDescription(tabs[i]);button.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES);icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);label.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -163,13 +164,13 @@ public class MainActivity extends Activity {
         String[] names=SECTION_NAMES[selected];
         for(int i=0;i<names.length;i++){
             final int index=i;boolean active=i==sections[selected];
-            LinearLayout button=new LinearLayout(this);button.setOrientation((selected==1||selected==2||selected==3)?LinearLayout.HORIZONTAL:LinearLayout.VERTICAL);button.setGravity(Gravity.CENTER);button.setMinimumHeight(dp((selected==1||selected==2||selected==3)?48:56));button.setPadding(dp(6),dp(7),dp(6),dp(7));button.setBackground(surface(active?(techStyle?AppAppearance.color(true,AppAppearance.Role.SELECTED):uiColor(Color.rgb(255,252,247))):uiColor(Color.rgb(237,229,217)),12));
+            LinearLayout button=new LinearLayout(this);button.setOrientation(LinearLayout.HORIZONTAL);button.setGravity(Gravity.CENTER);button.setMinimumHeight(dp(48));button.setPadding(dp(6),dp(7),dp(6),dp(7));button.setBackground(surface(active?(techStyle?AppAppearance.color(true,AppAppearance.Role.SELECTED):uiColor(Color.rgb(255,252,247))):uiColor(Color.rgb(237,229,217)),12));
             ImageView icon=new ImageView(this);icon.setImageResource(icons[selected][i]);icon.setColorFilter(uiColor(Color.rgb(100,67,43)));button.addView(icon,new LinearLayout.LayoutParams(dp(18),dp(18)));
-            TextView label=text(names[i],13,uiColor(Color.rgb(90,61,37)));label.setGravity(Gravity.CENTER);label.setTypeface(null,active?Typeface.BOLD:Typeface.NORMAL);label.setPadding((selected==1||selected==2||selected==3)?dp(6):0,(selected==1||selected==2||selected==3)?0:dp(4),0,0);label.setIncludeFontPadding(false);button.addView(label,new LinearLayout.LayoutParams((selected==1||selected==2||selected==3)?-2:-1,-2));
+            TextView label=text(names[i],13,uiColor(Color.rgb(90,61,37)));label.setGravity(Gravity.CENTER);label.setTypeface(null,active?Typeface.BOLD:Typeface.NORMAL);label.setPadding(dp(6),0,0,0);label.setIncludeFontPadding(false);button.addView(label,new LinearLayout.LayoutParams(-2,-2));
             button.setClickable(true);button.setFocusable(true);button.setSelected(active);button.setContentDescription(names[i]+(active?"，目前頁籤":"，切換頁籤"));button.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);button.setOnClickListener(v->{sections[selected]=index;render();});
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.setMargins(dp(2),0,dp(2),0);bar.addView(button,params);
         }
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,dp(6),0,dp(10));root.addView(bar,params);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,dp(4),0,dp(6));root.addView(bar,params);
     }
     private View centeredIconAction(String title,int iconId,Runnable run){
         LinearLayout button=new LinearLayout(this);button.setGravity(Gravity.CENTER);button.setMinimumHeight(dp(48));button.setPadding(dp(12),dp(8),dp(12),dp(8));button.setBackground(surface(uiColor(Color.rgb(255,252,247)),14));
@@ -223,12 +224,12 @@ public class MainActivity extends Activity {
         LinearLayout layout=form();LinearLayout previous=body;body=layout;
         action("介面風格 · "+AppAppearance.label(techStyle?AppAppearance.TECH:AppAppearance.WARM),this::appearancePicker);
         try{android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);card("App 版本",info.versionName+" · 建置 "+info.versionCode);}catch(android.content.pm.PackageManager.NameNotFoundException e){card("App 版本","無法讀取版本資訊");}
-        try{card("連線與資料","Google 報表需手動更新；完整備份包含手機帳務與附件。");action("Google 連線設定與測試",this::googleSyncSettings);action("匯出完整備份",this::exportBackup);action("從檔案還原資料",this::importBackup);action("支出類別管理",this::categoryManager);action("對應／更正舊收款帳戶",this::linkReceipts);}finally{body=previous;}showPanel("設定",layout);
+        try{card("連線與資料",(getSharedPreferences("googleSync",MODE_PRIVATE).contains("connection")?"Google已設定（手動同步）":"Google同步未設定")+"\n資料存在手機；Google 報表需手動更新，完整備份包含帳務與附件。");action("Google 連線設定與測試",this::googleSyncSettings);action("匯出完整備份",this::exportBackup);action("從檔案還原資料",this::importBackup);action("支出類別管理",this::categoryManager);action("對應／更正舊收款帳戶",this::linkReceipts);}finally{body=previous;}showPanel("設定",layout);
     }
     private void reportsScreen(){
-        if(sections[4]==0){card("房東報表","先在不動產 → 房東設定資料與歸屬，再選月份核對並更新專屬報表。");primaryAction("房東的每月總報表",this::ownerReport);JSONArray owners=data("owners");for(int i=0;i<owners.length();i++){JSONObject owner=owners.optJSONObject(i);tapCard(owner.optString("name"),owner.optString("email")+"\n查看報表連結與分享狀態",()->reportLinks("owner",owner.optString("id")));}if(owners.length()==0)card("尚未建立房東","請到不動產 → 房東新增並指定不動產與帳戶歸屬。");}
-        else if(sections[4]==1){card("租客專屬報表","點租約預覽押金、租期、租金水電與歷史繳費，再確認更新與分享。");JSONArray leases=data("leases");for(int i=0;i<leases.length();i++){JSONObject lease=leases.optJSONObject(i);tapCard(lease.optString("unitCodeSnapshot")+" · "+lease.optString("tenant"),lease.optString("start")+" ～ "+lease.optString("end"),()->tenantReport(lease.optString("id")));}if(leases.length()==0)card("尚無租約","請到不動產建立租約。");}
-        else{card("管理總覽","彙整查詢；點租約進入同一詳情辦理押金收退或退租結算。");action("收支與各棟分攤",this::expenseReport);action("押金總覽",this::depositOverview);action("退租結算與待收／待退",this::settlementOverview);action("帳戶流水與存摺對帳",this::accountsDialog);action("待辦總覽",this::taskOverview);}
+        if(sections[4]==0){compactInfoHeader("房東報表","選月份核對與分享","先在不動產 → 房東設定資料與歸屬，再選月份核對並更新專屬報表。");primaryAction("房東的每月總報表",this::ownerReport);JSONArray owners=data("owners");for(int i=0;i<owners.length();i++){JSONObject owner=owners.optJSONObject(i);tapCard(owner.optString("name"),owner.optString("email")+"\n查看報表連結與分享狀態",()->reportLinks("owner",owner.optString("id")));}if(owners.length()==0)card("尚未建立房東","請到不動產 → 房東新增並指定不動產與帳戶歸屬。");}
+        else if(sections[4]==1){compactInfoHeader("租客專屬報表","點租約預覽與分享","點租約預覽押金、租期、租金水電與歷史繳費，再確認更新與分享。");JSONArray leases=data("leases");for(int i=0;i<leases.length();i++){JSONObject lease=leases.optJSONObject(i);tapCard(lease.optString("unitCodeSnapshot")+" · "+lease.optString("tenant"),lease.optString("start")+" ～ "+lease.optString("end"),()->tenantReport(lease.optString("id")));}if(leases.length()==0)card("尚無租約","請到不動產建立租約。");}
+        else{compactInfoHeader("管理總覽","選擇要查看的報表","彙整查詢；點租約進入同一詳情辦理押金收退或退租結算。");action("收支與各棟分攤",this::expenseReport);action("押金總覽",this::depositOverview);action("退租結算與待收／待退",this::settlementOverview);action("帳戶流水與存摺對帳",this::accountsDialog);action("待辦總覽",this::taskOverview);}
     }
     private JSONArray data(String key) {
         try { if(key.equals("expenseCategories")&&!getSharedPreferences("catalog",MODE_PRIVATE).contains(key))return ExpenseCategories.defaults();return new JSONArray(getSharedPreferences("catalog", MODE_PRIVATE).getString(key, "[]")); }
@@ -246,7 +247,7 @@ public class MainActivity extends Activity {
     }
     private Button styledButton(String label,boolean primary,boolean danger) {
         Button button=new Button(this);button.setText(display(label));button.setAllCaps(false);button.setTextSize(15);button.setTypeface(null,Typeface.BOLD);button.setIncludeFontPadding(false);
-        button.setMinHeight(dp(48));button.setMinimumHeight(dp(48));button.setMinWidth(0);button.setMinimumWidth(0);button.setPadding(dp(16),dp(12),dp(16),dp(12));button.setStateListAnimator(null);
+        button.setMinHeight(dp(48));button.setMinimumHeight(dp(48));button.setMinWidth(0);button.setMinimumWidth(0);button.setPadding(dp(12),dp(8),dp(12),dp(8));button.setStateListAnimator(null);
         int ink=danger?uiColor(Color.rgb(160,65,51)):uiColor(Color.rgb(100,67,43));
         button.setTextColor(primary?Color.WHITE:ink);
         GradientDrawable shape=new GradientDrawable();shape.setCornerRadius(dp(AppAppearance.radius(techStyle,14)));shape.setColor(primary?uiColor(Color.rgb(112,77,50)):uiColor(Color.rgb(255,252,247)));
@@ -258,15 +259,15 @@ public class MainActivity extends Activity {
     private void primaryAction(String label,Runnable run) { addAction(label,run,true); }
     private void addAction(String label,Runnable run,boolean primary) {
         Button b=styledButton(label,primary,label.startsWith("撤銷"));
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,dp(6),0,dp(6));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,dp(3),0,dp(3));
         b.setOnClickListener(v->run.run());body.addView(b,params);
     }
     private void shortcut(LinearLayout row,String label,int iconId,Runnable run) {
-        LinearLayout button=new LinearLayout(this);button.setOrientation(LinearLayout.VERTICAL);button.setGravity(Gravity.CENTER);button.setPadding(dp(4),dp(12),dp(4),dp(12));button.setMinimumHeight(dp(92));
+        LinearLayout button=new LinearLayout(this);button.setOrientation(LinearLayout.VERTICAL);button.setGravity(Gravity.CENTER);button.setPadding(dp(4),dp(6),dp(4),dp(6));button.setMinimumHeight(dp(64));
         ImageView icon=new ImageView(this);icon.setImageResource(iconId);icon.setColorFilter(uiColor(Color.rgb(104,70,39)));icon.setScaleType(ImageView.ScaleType.FIT_CENTER);button.addView(icon,new LinearLayout.LayoutParams(dp(26),dp(26)));
-        TextView caption=text(label,13,uiColor(Color.rgb(90,61,37)));caption.setGravity(Gravity.CENTER);caption.setIncludeFontPadding(false);caption.setPadding(0,dp(8),0,0);button.addView(caption,new LinearLayout.LayoutParams(-1,-2));
+        TextView caption=text(label,13,uiColor(Color.rgb(90,61,37)));caption.setGravity(Gravity.CENTER);caption.setIncludeFontPadding(false);caption.setPadding(0,dp(4),0,0);button.addView(caption,new LinearLayout.LayoutParams(-1,-2));
         GradientDrawable bg=new GradientDrawable();bg.setColor(uiColor(Color.rgb(238,226,211)));bg.setCornerRadius(dp(AppAppearance.radius(techStyle,12)));button.setBackground(surface(uiColor(Color.rgb(238,226,211)),14));button.setClickable(true);button.setFocusable(true);button.setContentDescription(label);button.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES);icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);caption.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);button.setOnClickListener(v->run.run());
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);params.setMargins(dp(3),dp(6),dp(3),dp(6));row.addView(button,params);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-1,1);params.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(button,params);
     }
     private void actionGroup(String title,String[] labels,Runnable[] runs) {
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);GradientDrawable bg=new GradientDrawable();bg.setColor(uiColor(Color.rgb(255,252,247)));bg.setCornerRadius(dp(AppAppearance.radius(techStyle,12)));box.setBackground(bg);
@@ -280,7 +281,7 @@ public class MainActivity extends Activity {
         final List<String> labels=new ArrayList<>();final List<Runnable> actions=new ArrayList<>();
     }
     private LinearLayout.LayoutParams headerTitleParams(){
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.setMargins(dp(12),0,dp(12),0);return params;
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.setMargins(dp(8),0,dp(8),0);return params;
     }
     private Button iconButton(int icon,String description){
         boolean more=icon==R.drawable.action_more||icon==R.drawable.action_info;int padding=dp(more?16:12),size=dp(more?16:24);
@@ -385,10 +386,11 @@ public class MainActivity extends Activity {
         String summary="已撤銷／作廢 · "+firstRecordText(box);LinearLayout details=form();while(box.getChildCount()>0){View child=box.getChildAt(0);box.removeViewAt(0);details.addView(child);}details.setVisibility(View.GONE);
         Button toggle=styledButton(summary+"  ⌄",false,false);toggle.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);toggle.setTextSize(14);box.addView(toggle,new LinearLayout.LayoutParams(-1,-2));box.addView(details,new LinearLayout.LayoutParams(-1,-2));toggle.setContentDescription(summary+"，已收合");toggle.setOnClickListener(v->{boolean open=details.getVisibility()!=View.VISIBLE;details.setVisibility(open?View.VISIBLE:View.GONE);toggle.setText(summary+(open?"  ⌃":"  ⌄"));toggle.setContentDescription(summary+(open?"，已展開":"，已收合"));});
     }
+    private boolean stackedInputs(){return getResources().getConfiguration().fontScale>=1.3f;}
     private LinearLayout inputRow(LinearLayout layout,String label) {
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name=text(label,14,uiColor(Color.rgb(90,61,37)));name.setPadding(0,dp(8),dp(8),dp(8));
-        row.addView(name,new LinearLayout.LayoutParams(dp(88),-2));layout.addView(row,new LinearLayout.LayoutParams(-1,-2));return row;
+        TextView name=text(label,14,uiColor(Color.rgb(90,61,37)));name.setPadding(0,dp(4),dp(8),dp(4));
+        if(stackedInputs())row.setOrientation(LinearLayout.VERTICAL);row.addView(name,new LinearLayout.LayoutParams(stackedInputs()?-1:dp(88),-2));layout.addView(row,new LinearLayout.LayoutParams(-1,-2));return row;
     }
     private String fieldLabel(String hint) {
         if(hint.contains("收款帳戶"))return "收款帳戶";
@@ -415,7 +417,7 @@ public class MainActivity extends Activity {
         LinearLayout row=inputRow(layout,fieldLabel(hint));EditText field=new EditText(this);
         field.setHint(hint);field.setSingleLine(true);field.setInputType(InputType.TYPE_CLASS_TEXT);field.setFocusable(true);field.setFocusableInTouchMode(true);field.setShowSoftInputOnFocus(true);field.setTextSize(16);
         field.setOnClickListener(v->{if(field.isEnabled()&&field.getKeyListener()!=null&&field.onCheckIsTextEditor()){field.requestFocus();field.post(()->{if(field.hasWindowFocus()){android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);keyboard.showSoftInput(field,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);}});}});
-        row.addView(field,new LinearLayout.LayoutParams(0,-2,1));return field;
+        field.setMinimumHeight(dp(48));row.addView(field,stackedInputs()?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));return field;
     }
     private EditText dateField(LinearLayout layout,String label,boolean monthOnly) {
         EditText input=field(layout,label);input.setText(monthOnly?YearMonth.from(today()).toString():today().toString());
@@ -448,11 +450,11 @@ public class MainActivity extends Activity {
     }
     private Spinner choice(LinearLayout layout,String label,String[] names) {
         LinearLayout row=inputRow(layout,label);Spinner spinner=new Spinner(this);
-        spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));spinner.setTag(label);row.addView(spinner,new LinearLayout.LayoutParams(0,dp(52),1));return spinner;
+        spinner.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,names));spinner.setTag(label);spinner.setMinimumHeight(dp(48));row.addView(spinner,stackedInputs()?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));return spinner;
     }
     private LinearLayout form() {
         LinearLayout layout = new LinearLayout(this); layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dp(20), dp(8), dp(20), dp(8)); return layout;
+        layout.setPadding(dp(12), dp(4), dp(12), dp(8)); return layout;
     }
     @Override public void onBackPressed() {
         if(selected==3&&sections[3]==0&&!unitId.isEmpty()) { unitId="";render(); }
@@ -472,10 +474,11 @@ public class MainActivity extends Activity {
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(12),dp(4),dp(12),dp(4));row.setMinimumHeight(dp(detail.contains("\n")?64:56));row.setBackground(surface(uiColor(Color.rgb(255,252,247)),6));LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);
         TextView heading=text(title,14,uiColor(Color.rgb(77,57,39)));heading.setTypeface(null,Typeface.BOLD);heading.setMaxLines(1);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);heading.setPadding(0,0,dp(8),dp(2));labels.addView(heading);
         for(String line:detail.split("\n")){TextView sub=text(line,12,uiColor(Color.rgb(112,105,92)));sub.setMaxLines(1);sub.setEllipsize(android.text.TextUtils.TruncateAt.END);sub.setPadding(0,0,dp(8),0);labels.addView(sub);}row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
+        if(stackedInputs()){row.setOrientation(LinearLayout.VERTICAL);row.setGravity(Gravity.START);labels.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));}
         if(!trailing.isEmpty()){TextView amount=text(trailing,14,uiColor(Color.rgb(77,57,39)));amount.setTypeface(null,Typeface.BOLD);amount.setPadding(dp(4),0,0,0);row.addView(amount,new LinearLayout.LayoutParams(-2,-2));}row.setClickable(true);row.setFocusable(true);row.setContentDescription(title+"，"+trailing+"，"+detail+"，點擊查看明細");row.setOnClickListener(v->run.run());LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(2);body.addView(row,params);
     }
     private void tapCard(String title,String detail,Runnable run) {
-        LinearLayout row=card(title+"  ›",detail);row.setBackground(surface(uiColor(Color.rgb(255,252,247)),16));row.setMinimumHeight(dp(64));row.setClickable(true);row.setFocusable(true);row.setOnClickListener(v->run.run());row.setContentDescription(title+"，點擊查看");
+        LinearLayout row=card(title+"  ›",detail);row.setBackground(surface(uiColor(Color.rgb(255,252,247)),8));row.setMinimumHeight(dp(56));row.setClickable(true);row.setFocusable(true);row.setOnClickListener(v->run.run());row.setContentDescription(title+"，"+detail+"，點擊查看");
     }
     private android.graphics.drawable.Drawable surface(int color,int radius) {
         GradientDrawable shape=new GradientDrawable();shape.setColor(color);shape.setCornerRadius(dp(AppAppearance.radius(techStyle,radius)));shape.setStroke(dp(1),techStyle&&color==AppAppearance.color(true,AppAppearance.Role.SELECTED)?AppAppearance.color(true,AppAppearance.Role.ACCENT):uiColor(Color.rgb(228,216,200)));
@@ -856,10 +859,10 @@ public class MainActivity extends Activity {
         Runnable refresh=()->{
             list.removeAllViews();LinearLayout previous=body;body=list;
             try {JSONArray tasks=TaskOverview.build(fullBackup(),today());int count=0;
-                card("待辦事項 "+tasks.length()+" 項",YearMonth.from(today())+" 本月追蹤；同一租約可有多項待辦。逾期僅包含應繳日已過的帳單。點選即可處理，不會自動開單、收款或退款。");
+                compactInfoHeader("待辦事項 "+tasks.length()+" 項",YearMonth.from(today())+" · 點選待辦處理","同一租約可有多項待辦。逾期僅包含應繳日已過的帳單。點選即可處理，不會自動開單、收款或退款。");
                 for(String kind:kinds){if(kind.equals("全部")||!selectedKind[0].equals("全部")&&!selectedKind[0].equals(kind))continue;boolean heading=false;
                     for(int i=0;i<tasks.length();i++){JSONObject task=tasks.getJSONObject(i);if(!kind.equals(task.getString("kind")))continue;
-                        if(!heading){TextView section=text(kind,18,uiColor(Color.rgb(100,67,43)));section.setTypeface(null,Typeface.BOLD);body.addView(section);heading=true;}
+                        if(!heading){TextView section=text(kind,14,uiColor(Color.rgb(100,67,43)));section.setTypeface(null,Typeface.BOLD);body.addView(section);heading=true;}
                         tapCard(task.getString("title"),task.getString("detail"),()->{JSONObject lease=find("leases",task.optString("leaseId"));if(lease==null)return;if(kind.equals("待抄電表"))meterPanel(lease);else if(kind.equals("未完成開單"))billingForm(lease);else leaseLedger(lease);});count++;
                     }
                 }
@@ -874,7 +877,7 @@ public class MainActivity extends Activity {
             layout.removeAllViews();LinearLayout previous=body;body=layout;
             try {
                 JSONArray rows=LeaseAlerts.upcoming(data("leases"),today(),60);
-                card("租約到期提醒","未退租且已到期，或未來 60 天到期的租約。僅供追蹤，不會自動退租、改帳單或傳送通知。");
+                compactInfoHeader("到期事項 "+rows.length()+" 筆","已到期及未來 60 天","未退租且已到期，或未來 60 天到期的租約。僅供追蹤，不會自動退租、改帳單或傳送通知。");
                 if(rows.length()==0)card("目前沒有到期事項","已退租租約不列入；房間與獨立車位均會依租約日期追蹤。");
                 for(int i=0;i<rows.length();i++){
                     JSONObject lease=rows.getJSONObject(i);long days=java.time.temporal.ChronoUnit.DAYS.between(today(),LocalDate.parse(lease.getString("end")));
@@ -885,8 +888,8 @@ public class MainActivity extends Activity {
     }
     private void leaseLedger(JSONObject lease) {
         String leaseId=lease.optString("id");int[] tab={0};
-        LinearLayout page=form();page.setPadding(dp(16),dp(8),dp(16),dp(12));page.setBackgroundColor(uiColor(Color.rgb(248,244,237)));
-        LinearLayout header=form();header.setPadding(0,0,0,dp(10));page.addView(header);
+        LinearLayout page=form();page.setPadding(dp(12),dp(4),dp(12),dp(8));page.setBackgroundColor(uiColor(Color.rgb(248,244,237)));
+        LinearLayout header=form();header.setPadding(0,0,0,dp(4));page.addView(header);
         LinearLayout tabs=new LinearLayout(this);tabs.setPadding(dp(4),dp(4),dp(4),dp(4));GradientDrawable track=new GradientDrawable();track.setColor(uiColor(Color.rgb(237,229,217)));track.setCornerRadius(dp(AppAppearance.radius(techStyle,16)));tabs.setBackground(track);page.addView(tabs,new LinearLayout.LayoutParams(-1,-2));
         ScrollView scroll=new ScrollView(this);scroll.setClipToPadding(false);scroll.setPadding(0,dp(8),0,0);LinearLayout content=form();content.setPadding(0,0,0,dp(12));scroll.addView(content);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         AlertDialog dialog=new AlertDialog.Builder(this).setView(page).create();
@@ -1366,7 +1369,7 @@ public class MainActivity extends Activity {
         LinearLayout section=new LinearLayout(this);section.setOrientation(LinearLayout.VERTICAL);section.setPadding(0,dp(4),0,dp(4));layout.addView(section,new LinearLayout.LayoutParams(-1,-2));View divider=new View(this);divider.setBackgroundColor(uiColor(Color.rgb(228,216,200)));section.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));TextView heading=text(title,14,uiColor(Color.rgb(90,61,37)));heading.setTypeface(null,Typeface.BOLD);section.addView(heading);return section;
     }
     private void polishExpenseInput(View input){
-        LinearLayout row=(LinearLayout)input.getParent();TextView label=(TextView)row.getChildAt(0);label.setTextSize(13);label.setLayoutParams(new LinearLayout.LayoutParams(dp(100),-2));row.setPadding(0,dp(2),0,dp(2));input.setBackground(surface(uiColor(Color.rgb(250,247,242)),8));input.setPadding(dp(10),dp(6),dp(10),dp(6));input.setMinimumHeight(dp(48));input.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout row=(LinearLayout)input.getParent();TextView label=(TextView)row.getChildAt(0);label.setTextSize(13);label.setLayoutParams(new LinearLayout.LayoutParams(stackedInputs()?-1:dp(100),-2));if(stackedInputs())row.setOrientation(LinearLayout.VERTICAL);row.setPadding(0,dp(2),0,dp(2));input.setBackground(surface(uiColor(Color.rgb(250,247,242)),8));input.setPadding(dp(10),dp(6),dp(10),dp(6));input.setMinimumHeight(dp(48));input.setLayoutParams(stackedInputs()?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
     }
     private String expenseVersionDetail(JSONObject row) throws JSONException {
         String detail="統計："+MovementStats.label(row)+"\n項目："+row.getString("description")+"\n金額：$"+fmt(row.getLong("amount"))+"\n付款日期："+row.getString("date")+"\n分類："+categoryName(row.getString("category"))+"\n付款帳戶："+accountName(row.getString("accountId"));JSONArray splits=row.getJSONArray("splits");for(int i=0;i<splits.length();i++){JSONObject split=splits.getJSONObject(i);detail+="\n"+propertyName(split.getString("propertyId"))+" $"+fmt(split.getLong("amount"));}return detail;
@@ -1544,11 +1547,11 @@ public class MainActivity extends Activity {
     private void showPanel(String title,LinearLayout layout) {showPanel(title,layout,null);}
     private void showPanel(String title,LinearLayout layout,Runnable refresh) {showPanel(title,layout,refresh,()->title);}
     private void showPanel(String title,LinearLayout layout,Runnable refresh,java.util.function.Supplier<String> currentTitle) {
-        LinearLayout page=form();page.setPadding(dp(16),dp(12),dp(16),dp(12));page.setBackgroundColor(uiColor(Color.rgb(248,244,237)));
+        LinearLayout page=form();page.setPadding(dp(12),dp(4),dp(12),dp(8));page.setBackgroundColor(uiColor(Color.rgb(248,244,237)));
         AlertDialog dialog=new AlertDialog.Builder(this).setView(page).create();
         LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);Button back=iconButton(R.drawable.action_back,"返回上一頁");back.setOnClickListener(v->dialog.dismiss());toolbar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         TextView heading=text(title,20,uiColor(Color.rgb(83,60,40)));heading.setTypeface(null,Typeface.BOLD);toolbar.addView(heading,headerTitleParams());page.addView(toolbar);
-        ScrollView scroll=new ScrollView(this);layout.setPadding(0,dp(8),0,dp(12));scroll.addView(layout);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        ScrollView scroll=new ScrollView(this);layout.setPadding(0,dp(4),0,dp(8));scroll.addView(layout);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         if(refresh!=null)livePanels.put(dialog,()->{int y=scroll.getScrollY();refresh.run();heading.setText(currentTitle.get());scroll.post(()->scroll.scrollTo(0,y));});
         dialog.setOnDismissListener(d->livePanels.remove(dialog));dialog.show();
         if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(uiColor(Color.rgb(248,244,237))));dialog.getWindow().setLayout(-1,-1);allowFormInput(dialog);}
@@ -1633,7 +1636,7 @@ public class MainActivity extends Activity {
             if(link!=null&&link.optString("status").equals("shared")){action("開啟報表連結",()->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SyncProtocol.reportUrl(link.optString("url")))));}catch(Exception e){error(e);}});action("複製報表連結",()->{android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);clipboard.setPrimaryClip(android.content.ClipData.newPlainText("報表連結",link.optString("url")));Toast.makeText(this,"已複製；僅指定 Gmail 可查看",Toast.LENGTH_LONG).show();});}action("停止 Google 分享（保留手機資料）",()->sharedSync(audience,id,null,true));
         }catch(Exception e){error(e);}finally{body=previous;}};refresh.run();showPanel("報表連結管理",layout,refresh);
     }
-    private void tenantReport(String id){try{JSONObject report=SharedReports.tenant(fullBackup(),id),terms=report.getJSONObject("terms"),deposit=report.getJSONObject("depositSummary");LinearLayout layout=form();LinearLayout previous=body;body=layout;try{card("租約："+terms.getString("code"),terms.getString("start")+" ～ "+terms.getString("end")+"\n約定押金 $"+fmt(terms.getLong("deposit"))+" · 持有押金 $"+fmt(deposit.getLong("held")));card("報表範圍","僅此份租約的押金、租期、租金水電帳單與歷史繳費；附有合約時同步私人 PDF。不含其他租客、房東帳戶或管理備註。");JSONArray bills=report.getJSONArray("bills");for(int i=0;i<bills.length();i++){JSONObject b=bills.getJSONObject(i);card(b.getString("month")+" · "+b.getString("kind"),"租金 $"+fmt(b.getLong("rent"))+" · 水費 $"+fmt(b.getLong("water"))+" · 電費 $"+fmt(b.getLong("electricity"))+"\n已抵付 $"+fmt(b.getLong("paid"))+" · 未繳 $"+fmt(b.getLong("remaining")));}action("更新並授權租客查看",()->sharedSync("tenant",id,report,false));action("連結與停止分享",()->reportLinks("tenant",id));}finally{body=previous;}showPanel("租客專屬報表預覽",layout,null);}catch(Exception e){error(e);}}
+    private void tenantReport(String id){try{JSONObject report=SharedReports.tenant(fullBackup(),id),terms=report.getJSONObject("terms"),deposit=report.getJSONObject("depositSummary");LinearLayout layout=form();LinearLayout previous=body;body=layout;try{card("租約："+terms.getString("code"),terms.getString("start")+" ～ "+terms.getString("end")+"\n約定押金 $"+fmt(terms.getLong("deposit"))+" · 持有押金 $"+fmt(deposit.getLong("held")));compactInfoHeader("報表範圍","點說明查看完整內容","僅此份租約的押金、租期、租金水電帳單與歷史繳費；附有合約時同步私人 PDF。不含其他租客、房東帳戶或管理備註。");JSONArray bills=report.getJSONArray("bills");for(int i=0;i<bills.length();i++){JSONObject b=bills.getJSONObject(i);card(b.getString("month")+" · "+b.getString("kind"),"租金 $"+fmt(b.getLong("rent"))+" · 水費 $"+fmt(b.getLong("water"))+" · 電費 $"+fmt(b.getLong("electricity"))+"\n已抵付 $"+fmt(b.getLong("paid"))+" · 未繳 $"+fmt(b.getLong("remaining")));}action("更新並授權租客查看",()->sharedSync("tenant",id,report,false));action("連結與停止分享",()->reportLinks("tenant",id));}finally{body=previous;}showPanel("租客專屬報表預覽",layout,null);}catch(Exception e){error(e);}}
     private void sharedSync(String audience,String subjectId,JSONObject report,boolean revoke){
         if(googleSyncRunning){error(new IllegalArgumentException("同步正在執行，請稍候"));return;}
         try{JSONObject recipient=find(audience.equals("owner")?"owners":"leases",subjectId);if(recipient==null)throw new IllegalArgumentException("報表對象不存在");String email=recipient.getString("email").toLowerCase(Locale.ROOT);if(!Owners.email(email))throw new IllegalArgumentException("請先填有效的查看 Gmail");JSONObject settings=SyncSettings.load(this);if(settings==null){googleSyncSettings();return;}JSONObject old=reportShare(audience,subjectId);if(old!=null&&!old.optString("endpoint",settings.getString("url")).equals(settings.getString("url"))&&!old.optString("status").equals("revoked"))throw new IllegalArgumentException("仍有舊 Google 服務的分享，請先改回原部署網址停止分享");
@@ -1649,7 +1652,7 @@ public class MainActivity extends Activity {
         Runnable refresh=()->{LinearLayout previous=body;body=list;list.removeAllViews();try {
             String ownerId=ownerChoice.getSelectedItemPosition()==0?"":owners.getJSONObject(ownerChoice.getSelectedItemPosition()-1).getString("id");JSONObject report=ownerId.isEmpty()?OwnerReport.build(fullBackup(),YearMonth.parse(dateValue(month))):SharedReports.owner(fullBackup(),YearMonth.parse(dateValue(month)),ownerId);JSONObject total=report.getJSONObject("total");
             card("每月總覽",ownerSummary(total));
-            card("報表口徑","帳單應收按帳單月份；抵付狀態截至月底，包含押金抵付。實收按收到日期，租金與水電合併。押金不列收入，提款轉帳不列支出。未建帳單不代表已繳清；此淨收款不是銀行餘額或會計損益。");
+            compactInfoHeader("報表口徑","點說明查看完整內容","帳單應收按帳單月份；抵付狀態截至月底，包含押金抵付。實收按收到日期，租金與水電合併。押金不列收入，提款轉帳不列支出。未建帳單不代表已繳清；此淨收款不是銀行餘額或會計損益。");
             if(!ownerId.isEmpty()){action("更新並分享此房東報表",()->sharedSync("owner",ownerId,report,false));action("報表連結與停止分享",()->reportLinks("owner",ownerId));}else card("分享前請先選房東","管理者總表含全部資料，僅供本機查看與匯出。請先在房東與歸屬管理指定不動產、帳戶，再選房東產生去個資報表。");
             action("匯出Excel報表（千位逗點／分工作表）",()->exportOwnerWorkbook(report));
             action("匯出此月份CSV（原始資料）",()->exportOwnerReport(report));
@@ -1863,7 +1866,7 @@ public class MainActivity extends Activity {
             File file=new File(photoDir(),name);if(!file.isFile())throw new IOException("照片缺少，請從完整 ZIP 備份還原");
             PhotoViewerView photo=new PhotoViewerView(this,file);
             android.app.Dialog dialog=new android.app.Dialog(this);dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-            LinearLayout page=form();page.setPadding(dp(16),dp(12),dp(16),dp(12));page.setBackgroundColor(uiColor(Color.rgb(248,244,237)));
+            LinearLayout page=form();page.setPadding(dp(12),dp(4),dp(12),dp(8));page.setBackgroundColor(uiColor(Color.rgb(248,244,237)));
             LinearLayout toolbar=new LinearLayout(this);toolbar.setGravity(Gravity.CENTER_VERTICAL);Button back=iconButton(R.drawable.action_back,"返回照片列表");back.setOnClickListener(v->dialog.dismiss());toolbar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
             TextView title=text("查看照片",20,uiColor(Color.rgb(83,60,40)));title.setTypeface(null,Typeface.BOLD);toolbar.addView(title,headerTitleParams());page.addView(toolbar);
             page.addView(text("雙指縮放・放大後拖曳・雙點還原或放大",13,uiColor(Color.DKGRAY)));page.addView(photo,new LinearLayout.LayoutParams(-1,0,1));

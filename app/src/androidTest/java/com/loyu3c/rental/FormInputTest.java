@@ -252,4 +252,68 @@ public class FormInputTest {
         android.content.res.Configuration original=new android.content.res.Configuration(activity.getResources().getConfiguration());try{android.content.res.Configuration large=new android.content.res.Configuration(original);large.fontScale=1.5f;instrumentation.runOnMainSync(()->activity.getResources().updateConfiguration(large,activity.getResources().getDisplayMetrics()));open("render",new Class<?>[]{});awaitLabel("目前租客：租客0",false);reviewScreenshot("compact-units-large-font.png");}finally{instrumentation.runOnMainSync(()->activity.getResources().updateConfiguration(original,activity.getResources().getDisplayMetrics()));}
         listSection(3,1);awaitLabel("測試房東",false);reviewScreenshot("compact-owners-tech.png");assertTrue(awaitLabel("查看歸屬設定說明",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("未指定的資料不會出現在任何房東雲端報表",false);assertTrue(awaitLabel("知道了",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("房東與歸屬",false);assertTrue(awaitLabel("此筆紀錄的更多操作",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));tapVisibleLabel("修改房東");awaitField("房東名稱");assertTrue(awaitLabel("取消",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("房東與歸屬",false);assertEquals(before,context.getSharedPreferences("catalog",0).getAll());
     }
+
+    private void closeSurveyPage()throws Exception{
+        AccessibilityNodeInfo root=instrumentation.getUiAutomation().getRootInActiveWindow();
+        AccessibilityNodeInfo cancel=labelled(root,"取消",true);
+        if(cancel!=null&&cancel.isVisibleToUser())assertTrue(cancel.performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        else instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        instrumentation.waitForIdleSync();
+        AccessibilityNodeInfo discard=labelled(instrumentation.getUiAutomation().getRootInActiveWindow(),"放棄變更",true);
+        if(discard!=null){assertTrue(discard.performAction(AccessibilityNodeInfo.ACTION_CLICK));instrumentation.waitForIdleSync();}
+        awaitLabel("暖色帳本",false);
+    }
+    private void surveyPanel(String style,String method,String expected,Class<?>[] types,Object... args)throws Exception{
+        open(method,types,args);awaitLabel(expected,false);reviewScreenshot("survey-"+style+"-"+method+".png");closeSurveyPage();
+    }
+    @Test public void remainingListsShowMoreRecordsAndKeepFullNamesAndExplanations()throws Exception{
+        Context context=instrumentation.getTargetContext();java.time.LocalDate today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei"));org.json.JSONArray leases=new org.json.JSONArray(),units=new org.json.JSONArray();
+        for(int i=0;i<10;i++){String code="R"+i;units.put(new JSONObject().put("id","u"+i).put("propertyId","p").put("code",code).put("type","房間").put("enabled",true));leases.put(new JSONObject(lease.toString()).put("id","l"+i).put("unitId","u"+i).put("unitCodeSnapshot",code).put("tenant",i==0?"莊念慈／陳夢麟（長姓名與管理備註）":"租客"+i).put("start",today.minusYears(1).toString()).put("end",today.minusDays(10-i).toString()));}
+        context.getSharedPreferences("catalog",0).edit().putString("leases",leases.toString()).putString("units",units.toString()).commit();java.util.Map<String,?> before=new java.util.HashMap<>(context.getSharedPreferences("catalog",0).getAll());
+        for(boolean tech:new boolean[]{false,true}){
+            listSection(4,1);if(tech)switchStyle(true);awaitLabel("R5",false);assertTrue("Six report entries visible",awaitLabel("R5",false).isVisibleToUser());reviewScreenshot("compact-tenant-reports-"+tech+".png");
+            android.graphics.Rect bounds=new android.graphics.Rect();clickableRow("R1").getBoundsInScreen(bounds);assertTrue("Two-line card <=76dp",bounds.height()/context.getResources().getDisplayMetrics().density<=76);
+            assertTrue(awaitLabel("查看租客專屬報表說明",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("押金、租期、租金水電與歷史繳費",false);instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();
+            open("leaseAlerts",new Class<?>[]{});assertTrue("Six expiry entries visible",awaitLabel("R5",false).isVisibleToUser());awaitLabel("已到期 10 天",false);reviewScreenshot("compact-expiry-"+tech+".png");closeSurveyPage();
+            open("taskOverview",new Class<?>[]{});awaitLabel("未完成開單",false);reviewScreenshot("compact-tasks-"+tech+".png");closeSurveyPage();
+        }
+        assertEquals("Browsing and explanations must not change catalog",before,context.getSharedPreferences("catalog",0).getAll());
+    }
+    @Test public void surveyAllPageFamiliesInBothStylesWithoutPostingData()throws Exception{
+        Context context=instrumentation.getTargetContext();JSONObject unit=new JSONObject("{\"id\":\"u\",\"propertyId\":\"p\",\"code\":\"101\",\"type\":\"房間\",\"enabled\":true}");JSONObject account=new JSONObject("{\"id\":\"a\",\"name\":\"Test cash\",\"type\":\"現金\",\"start\":\"2026-01-01\",\"opening\":0,\"propertyId\":\"\"}");
+        context.getSharedPreferences("catalog",0).edit().putString("leases",new org.json.JSONArray().put(lease).toString()).putString("accounts",new org.json.JSONArray().put(account).put(new JSONObject(account.toString()).put("id","b").put("name","Test bank")).toString()).commit();java.util.Map<String,?> before=new java.util.HashMap<>(context.getSharedPreferences("catalog",0).getAll());
+        Class<?>[] none=new Class<?>[]{},json=new Class<?>[]{JSONObject.class};
+        for(boolean tech:new boolean[]{false,true}){
+            listSection(0,0);if(tech)switchStyle(true);String style=tech?"tech":"warm";
+            int[] counts={1,2,3,2,3};for(int page=0;page<counts.length;page++)for(int section=0;section<counts[page];section++){listSection(page,section);awaitLabel("暖色帳本",false);reviewScreenshot("survey-"+style+"-main-"+page+"-"+section+".png");}
+            open("openUnit",json,unit);awaitLabel("新增租約",true);reviewScreenshot("survey-"+style+"-unit.png");listSection(0,0);
+            open("leaseLedger",json,lease);for(String tab:new String[]{"概況","帳務","押金／結算","附件"}){assertTrue(awaitLabel(tab,true).performAction(AccessibilityNodeInfo.ACTION_CLICK));reviewScreenshot("survey-"+style+"-lease-"+tab.replace("／","-")+".png");}closeSurveyPage();
+            for(String[] panel:new String[][]{{"taskOverview","待辦總覽"},{"leaseAlerts","到期事項"},{"paymentHistory","收款紀錄"},{"depositOverview","押金總覽"},{"settlementOverview","退租結算總覽"},{"accountsDialog","資金帳戶"},{"ownerManager","房東與歸屬"},{"ownerReport","每月總覽"},{"expenseReport","收支報表"},{"settingsScreen","App 版本"},{"categoryManager","支出類別管理"},{"linkReceipts","對應／更正收款帳戶"},{"ledgerOverview","收支全貌"}})surveyPanel(style,panel[0],panel[1],none);
+            surveyPanel(style,"tenantReport","租客專屬報表預覽",new Class<?>[]{String.class},"l");
+            surveyPanel(style,"accountStatement","Test cash 流水與對帳",json,account);
+            for(String[] form:new String[][]{{"addProperty","不動產名稱"},{"accountForm","設定資金帳戶"},{"expenseForm","新增支出"},{"transferForm","資金轉移"},{"googleSyncSettings","Google 同步設定"}})surveyPanel(style,form[0],form[1],none);
+            surveyPanel(style,"addUnit","Test property：出租單位",new Class<?>[]{String.class,String.class},"p","Test property");
+            surveyPanel(style,"addLease","新增租約",json,unit);
+            surveyPanel(style,"incomeForm","新增收入",json,(Object)null);
+            surveyPanel(style,"ownerForm","新增房東",json,(Object)null);
+            surveyPanel(style,"categoryEdit","新增支出類別",json,(Object)null);
+            surveyPanel(style,"billingForm","建立當月帳單",json,lease);
+            surveyPanel(style,"receiptForm","收到租金",json,lease);
+            surveyPanel(style,"depositForm","收到押金",new Class<?>[]{JSONObject.class,boolean.class},lease,false);
+            surveyPanel(style,"settlementForm","退租",json,lease);
+            surveyPanel(style,"meterPanel","電表",json,lease);
+            surveyPanel(style,"meterForm","新增抄表紀錄",json,lease);
+        }
+        assertEquals("Survey does not post or modify any financial data",before,context.getSharedPreferences("catalog",0).getAll());
+    }
+
+    @Test public void largeFontFormKeepsInputWidthAndFixedActions()throws Exception{
+        android.content.res.Configuration original=new android.content.res.Configuration(activity.getResources().getConfiguration());
+        try{
+            android.content.res.Configuration large=new android.content.res.Configuration(original);large.fontScale=1.5f;instrumentation.runOnMainSync(()->activity.getResources().updateConfiguration(large,activity.getResources().getDisplayMetrics()));open("render",new Class<?>[]{});
+            open("addProperty",new Class<?>[]{});AccessibilityNodeInfo input=awaitField("不動產名稱");android.graphics.Rect bounds=new android.graphics.Rect();input.getBoundsInScreen(bounds);assertTrue("Stacked field keeps full usable width",bounds.width()/activity.getResources().getDisplayMetrics().density>=240);assertTrue(awaitLabel("儲存",true).isVisibleToUser());assertTrue(awaitLabel("取消",true).isVisibleToUser());reviewScreenshot("survey-large-font-property-form.png");closeSurveyPage();
+            open("expenseForm",new Class<?>[]{});awaitLabel("核對",true);reviewScreenshot("survey-large-font-expense-form.png");typeWithKeyboard("項目／備註");assertTrue(awaitLabel("核對",true).isVisibleToUser());closeSurveyPage();
+        }finally{instrumentation.runOnMainSync(()->activity.getResources().updateConfiguration(original,activity.getResources().getDisplayMetrics()));}
+    }
+
 }
