@@ -286,12 +286,12 @@ public class FormInputTest {
         for(boolean tech:new boolean[]{false,true}){
             listSection(0,0);if(tech)switchStyle(true);String style=tech?"tech":"warm";
             int[] counts={1,2,3,2,3};for(int page=0;page<counts.length;page++)for(int section=0;section<counts[page];section++){listSection(page,section);awaitLabel("暖色帳本",false);reviewScreenshot("survey-"+style+"-main-"+page+"-"+section+".png");}
-            open("openUnit",json,unit);awaitLabel("新增租約",true);reviewScreenshot("survey-"+style+"-unit.png");listSection(0,0);
+            open("openUnit",json,unit);awaitLabel("新增租約",true);reviewScreenshot("survey-"+style+"-unit.png");instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();listSection(0,0);
             open("leaseLedger",json,lease);for(String tab:new String[]{"概況","帳務","押金／結算","附件"}){assertTrue(awaitLabel(tab,true).performAction(AccessibilityNodeInfo.ACTION_CLICK));reviewScreenshot("survey-"+style+"-lease-"+tab.replace("／","-")+".png");}closeSurveyPage();
             for(String[] panel:new String[][]{{"taskOverview","待辦總覽"},{"leaseAlerts","到期事項"},{"paymentHistory","收款紀錄"},{"depositOverview","押金總覽"},{"settlementOverview","退租結算總覽"},{"accountsDialog","資金帳戶"},{"ownerManager","房東與歸屬"},{"ownerReport","每月總覽"},{"expenseReport","收支報表"},{"settingsScreen","App 版本"},{"categoryManager","支出類別管理"},{"linkReceipts","對應／更正收款帳戶"},{"ledgerOverview","收支全貌"}})surveyPanel(style,panel[0],panel[1],none);
             surveyPanel(style,"tenantReport","租客專屬報表預覽",new Class<?>[]{String.class},"l");
             surveyPanel(style,"accountStatement","Test cash 流水與對帳",json,account);
-            for(String[] form:new String[][]{{"addProperty","不動產名稱"},{"accountForm","設定資金帳戶"},{"expenseForm","新增支出"},{"transferForm","資金轉移"},{"googleSyncSettings","Google 同步設定"}})surveyPanel(style,form[0],form[1],none);
+            for(String[] form:new String[][]{{"addProperty","不動產名稱"},{"accountForm","設定資金帳戶"},{"expenseForm","新增支出"},{"transferForm","資金轉移"},{"googleSyncSettings","Google 同步設定"},{"ledgerExportOptions","匯出收支"}})surveyPanel(style,form[0],form[1],none);
             surveyPanel(style,"addUnit","Test property：出租單位",new Class<?>[]{String.class,String.class},"p","Test property");
             surveyPanel(style,"addLease","新增租約",json,unit);
             surveyPanel(style,"incomeForm","新增收入",json,(Object)null);
@@ -303,6 +303,14 @@ public class FormInputTest {
             surveyPanel(style,"settlementForm","退租",json,lease);
             surveyPanel(style,"meterPanel","電表",json,lease);
             surveyPanel(style,"meterForm","新增抄表紀錄",json,lease);
+            surveyPanel(style,"creditReview","未分配收款／退款",json,lease);
+            surveyPanel(style,"showArchive","作廢／撤銷歷史",new Class<?>[]{String.class},"l");
+            surveyPanel(style,"archiveRecord","作廢誤建租約",new Class<?>[]{String.class,JSONObject.class},"leases",lease);
+            surveyPanel(style,"reportLinks","報表連結管理",new Class<?>[]{String.class,String.class},"tenant","l");
+            surveyPanel(style,"editOpening","修正期初設定",json,account);
+            surveyPanel(style,"reconciliationForm","對帳",new Class<?>[]{JSONObject.class,String.class},account,java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei")).toString());
+            surveyPanel(style,"leaseForm","修改租約",new Class<?>[]{JSONObject.class,JSONObject.class},unit,lease);
+            surveyPanel(style,"voiceEditor","語音",new Class<?>[]{String.class},"");
         }
         assertEquals("Survey does not post or modify any financial data",before,context.getSharedPreferences("catalog",0).getAll());
     }
