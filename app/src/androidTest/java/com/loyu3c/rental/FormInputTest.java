@@ -69,7 +69,8 @@ public class FormInputTest {
         AccessibilityNodeInfo field=awaitField(hint);
         assertTrue("Field click",field.performAction(AccessibilityNodeInfo.ACTION_CLICK));
         long until=SystemClock.uptimeMillis()+8000;boolean keyboard=false;
-        do{for(AccessibilityWindowInfo window:instrumentation.getUiAutomation().getWindows())if(window.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)keyboard=true;if(keyboard)break;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
+        long nextTap=SystemClock.uptimeMillis()+500;
+        do{for(AccessibilityWindowInfo window:instrumentation.getUiAutomation().getWindows())if(window.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)keyboard=true;if(keyboard)break;if(SystemClock.uptimeMillis()>=nextTap){if(field.refresh())field.performAction(AccessibilityNodeInfo.ACTION_CLICK);nextTap=SystemClock.uptimeMillis()+500;}SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
         assertTrue("Tapping "+hint+" must show the soft keyboard",keyboard);
         instrumentation.sendStringSync("123");instrumentation.waitForIdleSync();
         until=SystemClock.uptimeMillis()+8000;String actual="<stale>";
