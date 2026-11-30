@@ -6,8 +6,8 @@ android {
         applicationId 'com.loyu3c.rental.preview'
         minSdk 26
         targetSdk 34
-        versionCode 62
-        versionName '0.43.0-preview'
+        versionCode 63
+        versionName '0.43.1-preview'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     signingConfigs {
