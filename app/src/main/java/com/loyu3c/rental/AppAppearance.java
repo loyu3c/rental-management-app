@@ -4,7 +4,7 @@ package com.loyu3c.rental;
  * No image pixels, report colors, ledger values, or sync data pass through here. */
 final class AppAppearance {
     static final String WARM="warm",TECH="tech";
-    enum Role {BACKGROUND,SURFACE,RAISED,SELECTED,TEXT,SECONDARY,ACCENT,PRIMARY,BORDER,DANGER,WARNING,SUCCESS,MUTED }
+    enum Role {BACKGROUND,SURFACE,RAISED,SELECTED,TEXT,SECONDARY,ACCENT,PRIMARY,BORDER,DANGER,WARNING,SUCCESS,MUTED,LEDGER_MUTED }
     private static final int[][] COLORS={
         {0xFFF8F4ED,0xFF09121F},
         {0xFFFFFCF7,0xFF132238},
@@ -18,7 +18,8 @@ final class AppAppearance {
         {0xFFA04133,0xFFFF969D},
         {0xFF89530F,0xFFFFD179},
         {0xFF36704E,0xFF72E4AA},
-        {0xFF7E7B75,0xFF9EACC1}
+        {0xFF7E7B75,0xFF9EACC1},
+        {0xFF97938D,0xFF7F90A6}
     };
     static String normalize(String value){return TECH.equals(value)?TECH:WARM;}
     static String label(String value){return TECH.equals(normalize(value))?"科技深色":"暖色經典";}

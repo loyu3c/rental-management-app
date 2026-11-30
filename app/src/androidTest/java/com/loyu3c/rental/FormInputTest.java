@@ -332,4 +332,27 @@ public class FormInputTest {
         }finally{instrumentation.runOnMainSync(()->activity.getResources().updateConfiguration(original,activity.getResources().getDisplayMetrics()));}
     }
 
+    private android.widget.TextView exactTextView(android.view.View view,String value){
+        if(view instanceof android.widget.TextView&&value.equals(((android.widget.TextView)view).getText().toString()))return (android.widget.TextView)view;
+        if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++){android.widget.TextView found=exactTextView(group.getChildAt(i),value);if(found!=null)return found;}}return null;
+    }
+    @Test public void blankTransfersAreCenteredAndNonStatisticalRowsUseDistinctGray()throws Exception{
+        Context context=instrumentation.getTargetContext();String day=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei")).toString();
+        JSONObject bank=new JSONObject().put("id","b").put("name","Test bank").put("type","銀行").put("start","2026-01-01").put("opening",50000).put("propertyId","");
+        JSONObject normal=Bookkeeping.expense(day,"a","repair","一般修繕費",9015,new org.json.JSONArray().put(new JSONObject().put("propertyId","p").put("amount",9015)));
+        JSONObject excluded=Bookkeeping.expense(day,"a","repair","不計收支測試",423,new org.json.JSONArray().put(new JSONObject().put("propertyId","p").put("amount",423))).put("excludeFromTotals",true);
+        context.getSharedPreferences("catalog",0).edit().putString("accounts",new org.json.JSONArray(context.getSharedPreferences("catalog",0).getString("accounts","[]")).put(bank).toString()).putString("expenses",new org.json.JSONArray().put(normal).put(excluded).toString()).putString("transfers",new org.json.JSONArray().put(Bookkeeping.transfer(day,"b","a",4000,"")).toString()).commit();java.util.Map<String,?> before=new java.util.HashMap<>(context.getSharedPreferences("catalog",0).getAll());
+        java.lang.reflect.Field bodyField=MainActivity.class.getDeclaredField("body");bodyField.setAccessible(true);
+        for(boolean tech:new boolean[]{false,true}){
+            listSection(2,0);if(tech)switchStyle(true);awaitLabel("一般修繕費",false);reviewScreenshot("muted-centered-ledger-"+tech+".png");
+            Throwable[] failure={null};instrumentation.runOnMainSync(()->{try{
+                android.view.View root=(android.view.View)bodyField.get(activity);android.widget.TextView amount=exactTextView(root,"$4,000"),ordinary=exactTextView(root,"$9,015"),omitted=exactTextView(root,"$423");assertNotNull(amount);assertNotNull(ordinary);assertNotNull(omitted);
+                android.widget.LinearLayout row=(android.widget.LinearLayout)amount.getParent(),labels=(android.widget.LinearLayout)row.getChildAt(0);assertEquals(android.view.View.GONE,labels.getChildAt(0).getVisibility());android.widget.TextView detail=(android.widget.TextView)labels.getChildAt(1);int[] a=new int[2],d=new int[2];amount.getLocationInWindow(a);detail.getLocationInWindow(d);assertTrue("Transfer text and amount centered together",Math.abs((a[1]+amount.getHeight()/2.0)-(d[1]+detail.getHeight()/2.0))<=context.getResources().getDisplayMetrics().density*1.5);
+                int gray=AppAppearance.color(tech,AppAppearance.Role.LEDGER_MUTED);assertEquals(gray,amount.getCurrentTextColor());assertEquals(gray,detail.getCurrentTextColor());assertEquals(gray,omitted.getCurrentTextColor());assertNotEquals(gray,ordinary.getCurrentTextColor());assertFalse(amount.getTypeface().isBold());
+            }catch(Throwable e){failure[0]=e;}});if(failure[0]!=null)throw new AssertionError(failure[0]);
+            open("ledgerOverview",new Class<?>[]{});reviewScreenshot("muted-centered-overview-"+tech+".png");closeSurveyPage();listSection(2,1);awaitLabel("轉帳（不計收支）",false);reviewScreenshot("muted-centered-transfers-"+tech+".png");
+        }
+        assertEquals(before,context.getSharedPreferences("catalog",0).getAll());
+    }
+
 }
