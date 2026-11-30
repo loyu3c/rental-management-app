@@ -173,6 +173,7 @@ public class FormInputTest {
     private String uiLabels(AccessibilityNodeInfo node){if(node==null)return "<no active window>";StringBuilder value=new StringBuilder();appendLabels(node,value);return value.toString();}
     private void appendLabels(AccessibilityNodeInfo node,StringBuilder out){if(node==null||out.length()>8000)return;out.append("[").append(node.getText()).append(" | ").append(node.getContentDescription()).append("]");for(int i=0;i<node.getChildCount();i++)appendLabels(node.getChild(i),out);}
     private void reviewScreenshot(String name)throws Exception{
+        instrumentation.waitForIdleSync();SystemClock.sleep(250);instrumentation.waitForIdleSync();
         Context context=instrumentation.getTargetContext();android.content.ContentValues values=new android.content.ContentValues();values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,name);values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/png");values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,"Pictures/RentalUiReview");android.net.Uri uri=context.getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);assertNotNull(uri);android.graphics.Bitmap bitmap=instrumentation.getUiAutomation().takeScreenshot();try(java.io.OutputStream out=context.getContentResolver().openOutputStream(uri)){assertNotNull(out);assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out));}finally{bitmap.recycle();}
     }
     private void listSection(int page,int section)throws Exception{
@@ -270,7 +271,7 @@ public class FormInputTest {
     private void surveyPanel(String style,String method,String expected,Class<?>[] types,Object... args)throws Exception{
         open(method,types,args);awaitLabel(expected,false);reviewScreenshot("survey-"+style+"-"+method+".png");
         AccessibilityNodeInfo scroll=surveyScrollable(instrumentation.getUiAutomation().getRootInActiveWindow());boolean moved=false;
-        for(int i=0;scroll!=null&&i<8;i++){if(!scroll.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;moved=true;instrumentation.waitForIdleSync();if(!scroll.refresh())break;}
+        for(int i=0;scroll!=null&&i<8;i++){if(!scroll.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD))break;moved=true;SystemClock.sleep(350);instrumentation.waitForIdleSync();if(!scroll.refresh())break;}
         if(moved)reviewScreenshot("survey-"+style+"-"+method+"-bottom.png");closeSurveyPage();
     }
     @Test public void remainingListsShowMoreRecordsAndKeepFullNamesAndExplanations()throws Exception{
@@ -294,7 +295,7 @@ public class FormInputTest {
             listSection(0,0);if(tech)switchStyle(true);String style=tech?"tech":"warm";
             int[] counts={1,2,3,2,3};for(int page=0;page<counts.length;page++)for(int section=0;section<counts[page];section++){listSection(page,section);awaitLabel("暖色帳本",false);reviewScreenshot("survey-"+style+"-main-"+page+"-"+section+".png");}
             listSection(3,0);open("openUnit",json,unit);awaitLabel("新增租約",true);reviewScreenshot("survey-"+style+"-unit.png");instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);instrumentation.waitForIdleSync();listSection(0,0);
-            open("leaseLedger",json,lease);for(String tab:new String[]{"概況","帳務","押金／結算","附件"}){assertTrue(awaitLabel(tab,true).performAction(AccessibilityNodeInfo.ACTION_CLICK));reviewScreenshot("survey-"+style+"-lease-"+tab.replace("／","-")+".png");}closeSurveyPage();
+            open("leaseLedger",json,lease);for(String tab:new String[]{"概況","帳務","押金／結算","附件"}){assertTrue(awaitLabel(tab,true).performAction(AccessibilityNodeInfo.ACTION_CLICK));instrumentation.waitForIdleSync();reviewScreenshot("survey-"+style+"-lease-"+tab.replace("／","-")+".png");}closeSurveyPage();
             for(String[] panel:new String[][]{{"taskOverview","待辦總覽"},{"leaseAlerts","到期事項"},{"paymentHistory","收款紀錄"},{"depositOverview","押金總覽"},{"settlementOverview","退租結算總覽"},{"accountsDialog","資金帳戶"},{"ownerManager","房東與歸屬"},{"ownerReport","每月總覽"},{"expenseReport","收支報表"},{"settingsScreen","App 版本"},{"categoryManager","支出類別管理"},{"linkReceipts","對應／更正收款帳戶"},{"ledgerOverview","收支全貌"}})surveyPanel(style,panel[0],panel[1],none);
             surveyPanel(style,"tenantReport","租客專屬報表預覽",new Class<?>[]{String.class},"l");
             surveyPanel(style,"accountStatement","Test cash 流水與對帳",json,account);
