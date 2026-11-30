@@ -55,6 +55,7 @@ jobs:
         if: always()
         with:
           name: form-input-test-results
+          overwrite: true
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/

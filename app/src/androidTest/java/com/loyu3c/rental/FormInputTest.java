@@ -40,6 +40,15 @@ public class FormInputTest {
         info.flags|=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         instrumentation.getUiAutomation().setServiceInfo(info);
         instrumentation.waitForIdleSync();
+        // A system-launcher ANR can cover an otherwise responsive test Activity on hosted emulators.
+        // Dismiss only that identified external error; App errors remain test failures.
+        long readyUntil=SystemClock.uptimeMillis()+10000;boolean ready=false;
+        do{AccessibilityNodeInfo root=instrumentation.getUiAutomation().getRootInActiveWindow();
+            if(labelled(root,"Pixel Launcher isn't responding",false)!=null){AccessibilityNodeInfo close=labelled(root,"Close app",true);if(close!=null)close.performAction(AccessibilityNodeInfo.ACTION_CLICK);}
+            else if(root!=null&&context.getPackageName().contentEquals(root.getPackageName())&&labelled(root,"暖色帳本",false)!=null){ready=true;break;}
+            SystemClock.sleep(100);instrumentation.waitForIdleSync();
+        }while(SystemClock.uptimeMillis()<readyUntil);
+        assertTrue("The App must be foreground before testing; "+uiLabels(instrumentation.getUiAutomation().getRootInActiveWindow()),ready);
     }
 
     @After public void finish(){if(activity!=null)instrumentation.runOnMainSync(()->activity.finish());}
