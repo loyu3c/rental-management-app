@@ -68,9 +68,15 @@ public class FormInputTest {
         return null;
     }
 
+    private AccessibilityNodeInfo activeAppRoot(){
+        AccessibilityNodeInfo root=instrumentation.getUiAutomation().getRootInActiveWindow();
+        if(labelled(root,"Pixel Launcher isn't responding",false)!=null){AccessibilityNodeInfo close=labelled(root,"Close app",true);if(close!=null){close.performAction(AccessibilityNodeInfo.ACTION_CLICK);instrumentation.waitForIdleSync();SystemClock.sleep(100);root=instrumentation.getUiAutomation().getRootInActiveWindow();}}
+        return root;
+    }
+
     private AccessibilityNodeInfo awaitField(String hint){
         long until=SystemClock.uptimeMillis()+8000;
-        do{AccessibilityNodeInfo field=editable(instrumentation.getUiAutomation().getRootInActiveWindow(),hint);if(field!=null)return field;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
+        do{AccessibilityNodeInfo field=editable(activeAppRoot(),hint);if(field!=null)return field;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
         throw new AssertionError("No editable field: "+hint);
     }
 
@@ -79,7 +85,7 @@ public class FormInputTest {
         assertTrue("Field click",field.performAction(AccessibilityNodeInfo.ACTION_CLICK));
         long until=SystemClock.uptimeMillis()+8000;boolean keyboard=false;
         long nextTap=SystemClock.uptimeMillis()+500;
-        do{for(AccessibilityWindowInfo window:instrumentation.getUiAutomation().getWindows())if(window.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)keyboard=true;if(keyboard)break;if(SystemClock.uptimeMillis()>=nextTap){if(field.refresh())field.performAction(AccessibilityNodeInfo.ACTION_CLICK);nextTap=SystemClock.uptimeMillis()+500;}SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
+        do{activeAppRoot();for(AccessibilityWindowInfo window:instrumentation.getUiAutomation().getWindows())if(window.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)keyboard=true;if(keyboard)break;if(SystemClock.uptimeMillis()>=nextTap){if(field.refresh())field.performAction(AccessibilityNodeInfo.ACTION_CLICK);nextTap=SystemClock.uptimeMillis()+500;}SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
         assertTrue("Tapping "+hint+" must show the soft keyboard",keyboard);
         instrumentation.sendStringSync("123");instrumentation.waitForIdleSync();
         until=SystemClock.uptimeMillis()+8000;String actual="<stale>";
@@ -111,7 +117,7 @@ public class FormInputTest {
     }
     private AccessibilityNodeInfo awaitLabel(String label,boolean clickable){
         long until=SystemClock.uptimeMillis()+8000;
-        do{AccessibilityNodeInfo node=labelled(instrumentation.getUiAutomation().getRootInActiveWindow(),label,clickable);if(node!=null)return node;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
+        do{AccessibilityNodeInfo node=labelled(activeAppRoot(),label,clickable);if(node!=null)return node;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
         try{reviewScreenshot("failed-ui.png");}catch(Exception ignored){}
         throw new AssertionError("Missing UI label: "+label+"; active window: "+uiLabels(instrumentation.getUiAutomation().getRootInActiveWindow()));
     }
