@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     private static final String[] KEYS={"properties","units","leases","invoices","receipts","accounts","expenses","transfers","reconciliations","deposits","settlements","meterReadings","expenseCategories","owners","reportShares","voidRecords","incomes"};
     private LocalDate today() { return LocalDate.now(ZoneId.of("Asia/Taipei")); }
     private static final int EXPORT = 41, IMPORT = 42;
+    private static final int MAIN_HEADER_GAP_DP = 4;
     private final String[] tabs = {"首頁", "收租", "記帳", "不動產", "報表"};
     private int selected = 0;
     private final int[] sections={0,0,0,0,0};
@@ -116,7 +117,9 @@ public class MainActivity extends Activity {
         if(selected>0)secondaryTabs(root);
         ScrollView scroll = new ScrollView(this);mainScroll=scroll;
         body = new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL); scroll.addView(body);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(-1, 0, 1);
+        if (selected == 0) scrollParams.topMargin = dp(MAIN_HEADER_GAP_DP);
+        root.addView(scroll, scrollParams);
         if (selected == 0) {
             try {
                 JSONArray invoices=data("invoices"),receipts=data("receipts"); long billed=0,received=0,unpaid=0,overdue=0;
@@ -173,7 +176,7 @@ public class MainActivity extends Activity {
             button.setClickable(true);button.setFocusable(true);button.setSelected(active);button.setContentDescription(names[i]+(active?"，目前頁籤":"，切換頁籤"));button.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);button.setOnClickListener(v->{sections[selected]=index;render();});
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.setMargins(dp(2),0,dp(2),0);bar.addView(button,params);
         }
-        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,dp(4),0,dp(6));root.addView(bar,params);
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.setMargins(0,dp(MAIN_HEADER_GAP_DP),0,dp(6));root.addView(bar,params);
     }
     private View centeredIconAction(String title,int iconId,Runnable run){
         LinearLayout button=new LinearLayout(this);button.setGravity(Gravity.CENTER);button.setMinimumHeight(dp(48));button.setPadding(dp(12),dp(8),dp(12),dp(8));button.setBackground(surface(uiColor(Color.rgb(255,252,247)),14));
@@ -287,10 +290,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);params.setMargins(dp(8),0,dp(8),0);return params;
     }
     private Button iconButton(int icon,String description){
-        boolean more=icon==R.drawable.action_more||icon==R.drawable.action_info;int padding=dp(more?16:12),size=dp(more?16:24);
+        boolean compact = icon == R.drawable.action_more || icon == R.drawable.action_info;
+        boolean borderless = compact || icon == R.drawable.action_settings;
+        int padding=dp(compact?16:12),size=dp(compact?16:24);
         Button button=styledButton("",false,false);button.setPadding(padding,padding,padding,padding);
         android.graphics.drawable.Drawable image=getDrawable(icon).mutate();image.setTint(uiColor(Color.rgb(100,67,43)));image.setBounds(0,0,size,size);button.setCompoundDrawables(image,null,null,null);
-        if(more)button.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(uiColor(Color.rgb(235,221,202))),new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT),new android.graphics.drawable.ColorDrawable(Color.WHITE)));
+        if(borderless)button.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(uiColor(Color.rgb(235,221,202))),new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT),new android.graphics.drawable.ColorDrawable(Color.WHITE)));
         else button.setBackground(surface(uiColor(Color.rgb(255,252,247)),12));button.setContentDescription(description);return button;
     }
     private int operationIcon(String label){
