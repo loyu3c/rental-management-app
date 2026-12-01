@@ -292,7 +292,7 @@ public class FormInputTest {
     }
     @Test public void remainingListsShowMoreRecordsAndKeepFullNamesAndExplanations()throws Exception{
         Context context=instrumentation.getTargetContext();java.time.LocalDate today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Taipei"));org.json.JSONArray leases=new org.json.JSONArray(),units=new org.json.JSONArray();
-        for(int i=0;i<10;i++){String code="R"+i;units.put(new JSONObject().put("id","u"+i).put("propertyId","p").put("code",code).put("type","房間").put("enabled",true));leases.put(new JSONObject(lease.toString()).put("id","l"+i).put("unitId","u"+i).put("unitCodeSnapshot",code).put("tenant",i==0?"莊念慈／陳夢麟（長姓名與管理備註）":"租客"+i).put("start",today.minusYears(1).toString()).put("end",today.minusDays(10-i).toString()));}
+        for(int i=0;i<10;i++){String code="R"+i;units.put(new JSONObject().put("id","u"+i).put("propertyId","p").put("code",code).put("type","房間").put("enabled",true));leases.put(new JSONObject(lease.toString()).put("id","l"+i).put("unitId","u"+i).put("unitCodeSnapshot",code).put("tenant",i==0?"莊念慈／陳夢麟（長姓名與管理備註）":"租客"+i).put("start",today.minusYears(1).toString()).put("end",(i==9?today.plusDays(30):today.minusDays(10-i)).toString()));}
         context.getSharedPreferences("catalog",0).edit().putString("leases",leases.toString()).putString("units",units.toString()).commit();java.util.Map<String,?> before=new java.util.HashMap<>(context.getSharedPreferences("catalog",0).getAll());
         for(boolean tech:new boolean[]{false,true}){
             listSection(4,1);if(tech)switchStyle(true);awaitLabel("R5",false);assertTrue("Six report entries visible",awaitLabel("R5",false).isVisibleToUser());reviewScreenshot("compact-tenant-reports-"+tech+".png");

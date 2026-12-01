@@ -91,6 +91,10 @@ public class MainActivity extends Activity {
         view.setText(value); view.setTextSize(size); view.setTextColor(color);
         view.setPadding(0, dp(3), 0, dp(3)); return view;
     }
+    // Match the existing receivables list: one 2dp gap, owned by the preceding record.
+    private LinearLayout.LayoutParams recordLayoutParams(){
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(2);return params;
+    }
     private LinearLayout card(String heading, String detail) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(12), dp(8), dp(12), dp(8));
@@ -99,8 +103,7 @@ public class MainActivity extends Activity {
         TextView title = text(heading, 15, uiColor(Color.rgb(77, 57, 39))); title.setTypeface(null, Typeface.BOLD);
         title.setPadding(0,0,0,0);box.addView(title);
         if(!detail.isEmpty()){TextView description=text(detail,13,uiColor(Color.rgb(115,102,87)));description.setPadding(0,dp(3),0,0);box.addView(description);}
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.setMargins(0, dp(3), 0, dp(3)); body.addView(box, params); return box;
+        body.addView(box,recordLayoutParams());return box;
     }
     private void render() {
         if(mainScroll!=null)pageScrolls.put(renderedPageKey,mainScroll.getScrollY());
@@ -475,7 +478,7 @@ public class MainActivity extends Activity {
         TextView heading=text(title,14,uiColor(Color.rgb(77,57,39)));heading.setTypeface(null,Typeface.BOLD);heading.setMaxLines(1);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);heading.setPadding(0,0,dp(8),dp(2));labels.addView(heading);
         for(String line:detail.split("\n")){TextView sub=text(line,12,uiColor(Color.rgb(112,105,92)));sub.setMaxLines(1);sub.setEllipsize(android.text.TextUtils.TruncateAt.END);sub.setPadding(0,0,dp(8),0);labels.addView(sub);}row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         if(stackedInputs()){row.setOrientation(LinearLayout.VERTICAL);row.setGravity(Gravity.START);labels.setLayoutParams(new LinearLayout.LayoutParams(-1,-2));}
-        if(!trailing.isEmpty()){TextView amount=text(trailing,14,uiColor(Color.rgb(77,57,39)));amount.setTypeface(null,Typeface.BOLD);amount.setPadding(dp(4),0,0,0);row.addView(amount,new LinearLayout.LayoutParams(-2,-2));}row.setClickable(true);row.setFocusable(true);row.setContentDescription(title+"，"+trailing+"，"+detail+"，點擊查看明細");row.setOnClickListener(v->run.run());LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(2);body.addView(row,params);
+        if(!trailing.isEmpty()){TextView amount=text(trailing,14,uiColor(Color.rgb(77,57,39)));amount.setTypeface(null,Typeface.BOLD);amount.setPadding(dp(4),0,0,0);row.addView(amount,new LinearLayout.LayoutParams(-2,-2));}row.setClickable(true);row.setFocusable(true);row.setContentDescription(title+"，"+trailing+"，"+detail+"，點擊查看明細");row.setOnClickListener(v->run.run());body.addView(row,recordLayoutParams());
     }
     private void tapCard(String title,String detail,Runnable run) {
         LinearLayout row=card(title+"  ›",detail);row.setBackground(surface(uiColor(Color.rgb(255,252,247)),8));row.setMinimumHeight(dp(56));row.setClickable(true);row.setFocusable(true);row.setOnClickListener(v->run.run());row.setContentDescription(title+"，"+detail+"，點擊查看");
@@ -500,7 +503,7 @@ public class MainActivity extends Activity {
     private LinearLayout catalogCard(String title,String detail){
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(12),dp(6),dp(12),dp(6));box.setMinimumHeight(dp(56));box.setBackground(surface(uiColor(Color.rgb(255,252,247)),8));
         LinearLayout labels=new LinearLayout(this);labels.setOrientation(LinearLayout.VERTICAL);TextView heading=text(title,14,uiColor(Color.rgb(77,57,39)));heading.setTypeface(null,Typeface.BOLD);heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);labels.addView(heading);
-        if(!detail.isEmpty()){TextView sub=text(detail,12,uiColor(Color.rgb(112,105,92)));sub.setMaxLines(2);sub.setEllipsize(android.text.TextUtils.TruncateAt.END);sub.setPadding(0,dp(2),0,0);labels.addView(sub);}box.addView(labels,new LinearLayout.LayoutParams(-1,-2));LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);params.bottomMargin=dp(6);body.addView(box,params);return box;
+        if(!detail.isEmpty()){TextView sub=text(detail,12,uiColor(Color.rgb(112,105,92)));sub.setMaxLines(2);sub.setEllipsize(android.text.TextUtils.TruncateAt.END);sub.setPadding(0,dp(2),0,0);labels.addView(sub);}box.addView(labels,new LinearLayout.LayoutParams(-1,-2));body.addView(box,recordLayoutParams());return box;
     }
     private LinearLayout catalogHeader(String title,String detail){LinearLayout box=catalogCard(title,detail),labels=(LinearLayout)box.getChildAt(0);for(int i=0;i<labels.getChildCount();i++)((TextView)labels.getChildAt(i)).setMaxLines(Integer.MAX_VALUE);return box;}
     private void catalogTap(LinearLayout box,String description,Runnable run){box.setClickable(true);box.setFocusable(true);box.setContentDescription(description+"，點擊查看明細");box.setOnClickListener(v->run.run());}
@@ -1283,7 +1286,7 @@ public class MainActivity extends Activity {
         TextView detail=text(row.optString("date").substring(5)+" · "+(transfer?"轉帳（不計收支）":in?"收入 · "+row.optString("category"):categoryName(row.optString("category")))+" · "+(transfer?accountName(row.optString("fromId"))+" → "+accountName(row.optString("toId")):accountName(row.optString("accountId"))),12,uiColor(Color.rgb(112,105,92)));if(voided)detail.setText("撤銷："+row.optString("voidReason")+" · "+row.optString("voidedAt",row.optString("voidDate")));detail.setMaxLines(1);detail.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.setPadding(0,0,dp(4),0);if(transfer||MovementStats.excluded(row)){title.setTextColor(AppAppearance.color(techStyle,AppAppearance.Role.LEDGER_MUTED));detail.setTextColor(AppAppearance.color(techStyle,AppAppearance.Role.LEDGER_MUTED));if(!transfer)detail.setText("不計收支 · "+detail.getText());title.setTypeface(null,Typeface.NORMAL);}labels.addView(detail);item.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
         TextView amount=text((in?"+":"")+"$"+fmt(row.optLong("amount")),14,uiColor(Color.rgb(77,57,39)));if(transfer||MovementStats.excluded(row))amount.setTextColor(AppAppearance.color(techStyle,AppAppearance.Role.LEDGER_MUTED));amount.setTypeface(null,transfer||MovementStats.excluded(row)?Typeface.NORMAL:Typeface.BOLD);amount.setPadding(dp(4),0,dp(4),0);item.addView(amount,new LinearLayout.LayoutParams(-2,-2));
         JSONArray photos=row.optJSONArray("photos");if(photos!=null&&photos.length()>0){ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);loadExpenseThumbnail(photo,photos.optString(0));photo.setContentDescription("查看照片，共 "+photos.length()+" 張");photo.setOnClickListener(v->expensePhotoGallery(row));item.addView(photo,new LinearLayout.LayoutParams(dp(48),dp(48)));}
-        if(voided){title.setText("已撤銷 · "+row.optString("description"));title.setTextColor(uiColor(Color.GRAY));title.setPaintFlags(title.getPaintFlags()|android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);amount.setTextColor(uiColor(Color.GRAY));}item.setOnClickListener(v->movementDetail(row));body.addView(item,new LinearLayout.LayoutParams(-1,-2));View line=new View(this);line.setBackgroundColor(uiColor(Color.rgb(231,222,209)));body.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
+        if(voided){title.setText("已撤銷 · "+row.optString("description"));title.setTextColor(uiColor(Color.GRAY));title.setPaintFlags(title.getPaintFlags()|android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);amount.setTextColor(uiColor(Color.GRAY));}item.setOnClickListener(v->movementDetail(row));body.addView(item,recordLayoutParams());
     }
     private void movementOperations(JSONObject row,View anchor){RecordMenu menu=new RecordMenu();menu.labels.add("查看明細");menu.actions.add(()->movementDetail(row));boolean in=row.optBoolean("income"),transfer=row.has("fromId");String key=transfer?"transfers":in?"incomes":"expenses";if(!row.optBoolean("void")){if(!transfer){menu.labels.add("修改");menu.actions.add(()->{JSONObject current=find(key,row.optString("id"));if(current!=null&&!current.optBoolean("void")){if(in)incomeForm(current);else editExpense(current);}});}menu.labels.add("撤銷");menu.actions.add(()->{JSONObject current=find(key,row.optString("id"));if(current!=null&&!current.optBoolean("void"))voidMovement(key,current);});}if(row.has("history")){menu.labels.add("修改紀錄");menu.actions.add(()->{if(in)incomeHistory(row.optString("id"));else expenseHistory(row.optString("id"));});}openOperations(anchor,menu);}
     private void movementDetail(JSONObject row){
