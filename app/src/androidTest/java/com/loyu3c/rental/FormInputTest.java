@@ -92,6 +92,9 @@ public class FormInputTest {
         do{if(field.refresh())actual=String.valueOf(field.getText());if(actual.contains("123"))break;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
         assertTrue("Actual typed characters must reach "+hint+"; observed="+actual,actual.contains("123"));
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        long hiddenUntil=SystemClock.uptimeMillis()+5000;boolean keyboardVisible;
+        do{keyboardVisible=false;for(AccessibilityWindowInfo window:instrumentation.getUiAutomation().getWindows())if(window.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)keyboardVisible=true;if(!keyboardVisible)break;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<hiddenUntil);
+        assertFalse("Back must dismiss the keyboard before inspecting the form footer",keyboardVisible);instrumentation.waitForIdleSync();SystemClock.sleep(250);instrumentation.waitForIdleSync();
     }
 
     @Test public void newPropertyAcceptsText() throws Exception {
