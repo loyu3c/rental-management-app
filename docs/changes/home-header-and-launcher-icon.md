@@ -17,3 +17,17 @@
 - [ ] 在 Android 啟動器檢查圓形及其他遮罩的小尺寸顯示。
 
 本次固定簽署更新版本為 0.44.4-preview，版本碼 68。實機覆蓋安裝與畫面仍待驗收。
+
+
+## 接手核對與交付（2026-12-01）
+
+版本實作、CI與APK交付已完成；上方未勾選項目保留為使用者手機的實機驗收，未將模擬器檢查等同實機覆蓋或桌面啟動器驗收。
+
+- 發布來源：`6b38f6dc9280cf734dc865cb117aa99758fd5121`。0.44.4-preview／versionCode68；套件 `com.loyu3c.rental.preview`。接手時GitHub已存在正式可下載的Release，這次完成來源、測試、資產與交付核對。
+- 同一來源的Debug Checks `46573657155`、Fixed Signature APK `46573658068`、Form Input Regression `46573657070`均成功；Debug／Release lint、建置與既有單元測試、Google同步／分享契約通過。Android15模擬器20項測試通過，0失敗／錯誤／略過。
+- 已查看該來源模擬器產生的首頁科技風、收租暖色截圖，核對設定齒輪透明無外框、文字及頁面可讀；首頁與收租的上方區塊在程式中共用4dp常數。主畫面全頁巡查、設定頁、返回與大字體既有操作測試成功；特定機型的大字體設定觸控及實際列表捲動仍列實機驗收。
+- 桌面圖示已在Manifest的icon／roundIcon接上自適應mipmap，包含背景、選定房屋帳本前景與monochrome層。最小Android26，圖示資源符合支援範圍；各啟動器實際遮罩與快取更新尚待實機確認。
+- 自動發布流程 `46580630701`成功，包含同來源三關、aapt套件與版本核對、apksigner既有簽章核對及建置來源證明。
+- 已發布 [v0.44.4](https://github.com/loyu3c/rental-management-app/releases/tag/v0.44.4)，[rental-manager.apk](https://github.com/loyu3c/rental-management-app/releases/download/v0.44.4/rental-manager.apk)已上傳。實際下載250624 bytes，SHA-256：`e10f40c125d24232e4c92f54228755399a365324b74b8de6ad4a438b6bbf103c`，符合SHA256SUMS.txt與GitHub資產digest。
+- 已下載公開簽章紀錄，SHA-256：`D01B4742C19E72E437FF4ED547F24B587916DB6DE04685700BF54C40423012E3`，與既有固定簽章一致，可直接覆蓋原App；安裝前先匯出完整備份。
+- 本次接手只補驗收文件，不改已發布的產品程式或APK；帳務、照片、合約、備份及介面偏好沿用原資料。
