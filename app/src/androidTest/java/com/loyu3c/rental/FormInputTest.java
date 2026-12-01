@@ -92,6 +92,9 @@ public class FormInputTest {
         do{if(field.refresh())actual=String.valueOf(field.getText());if(actual.contains("123"))break;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<until);
         assertTrue("Actual typed characters must reach "+hint+"; observed="+actual,actual.contains("123"));
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        long hiddenUntil=SystemClock.uptimeMillis()+5000;boolean keyboardVisible;
+        do{keyboardVisible=false;for(AccessibilityWindowInfo window:instrumentation.getUiAutomation().getWindows())if(window.getType()==AccessibilityWindowInfo.TYPE_INPUT_METHOD)keyboardVisible=true;if(!keyboardVisible)break;SystemClock.sleep(100);}while(SystemClock.uptimeMillis()<hiddenUntil);
+        assertFalse("Back must dismiss the keyboard before inspecting the form footer",keyboardVisible);instrumentation.waitForIdleSync();SystemClock.sleep(250);instrumentation.waitForIdleSync();
     }
 
     @Test public void newPropertyAcceptsText() throws Exception {
@@ -231,16 +234,21 @@ public class FormInputTest {
     }
 
 
+    private void transferMenuOnlyOffersVoid(String screenshot)throws Exception{
+        assertTrue(awaitLabel("轉帳更多操作",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("撤銷",false);
+        assertNull("Detail must not offer another detail page",labelled(activeAppRoot(),"查看明細",false));assertNull("Transfers do not support edits",labelled(activeAppRoot(),"修改",false));reviewScreenshot(screenshot);
+        tapVisibleLabel("撤銷");awaitLabel("撤銷錯誤紀錄",false);assertTrue(awaitLabel("取消",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("轉帳更多操作",true);
+    }
     @Test public void transfersAppearInIncomeExpenseListAndOverviewWithoutInflatingTotals()throws Exception{
         Context context=instrumentation.getTargetContext();org.json.JSONArray accounts=new org.json.JSONArray(context.getSharedPreferences("catalog",0).getString("accounts","[]"));accounts.put(new JSONObject().put("id","bank").put("name","Test bank").put("type","銀行").put("start","2026-01-01").put("opening",10000).put("propertyId",""));
         org.json.JSONArray transfers=new org.json.JSONArray().put(Bookkeeping.transfer("2026-11-15","bank","a",3000,"提款測試"));
         transfers.put(Bookkeeping.transfer("2026-11-14","a","bank",1000,"存款測試").put("void",true).put("voidReason","重複記錄").put("voidedAt","2026-11-15T00:00:00Z"));
         context.getSharedPreferences("catalog",0).edit().putString("accounts",accounts.toString()).putString("transfers",transfers.toString()).putString("incomes",new org.json.JSONArray().put(Income.create("2026-11-15","bank","利息收入","利息測試",25)).toString()).commit();java.util.Map<String,?> before=new java.util.HashMap<>(context.getSharedPreferences("catalog",0).getAll());
         listSection(2,0);awaitLabel("收入 $25｜支出 $0",false);awaitLabel("2026-11 · 收入 $25／支出 $0",false);awaitLabel("轉帳（不計收支）",false);awaitLabel("Test bank → Test cash",false);reviewScreenshot("ledger-with-transfers.png");
-        AccessibilityNodeInfo row=awaitLabel("提款測試",false);while(row!=null&&!row.isClickable())row=row.getParent();assertNotNull(row);assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("轉帳更多操作",true);awaitLabel("Test bank → Test cash",false);assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);
-        assertTrue(awaitLabel("開啟收支全貌檢視",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("提款測試",false);awaitLabel("收入 $25｜支出 $0",false);assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);
-        assertTrue(awaitLabel("已撤銷／作廢",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("已撤銷 · 存款測試",false);
-        listSection(2,1);awaitLabel("轉帳 $3,000",false);awaitLabel("2026-11 · 轉帳 $3,000",false);assertEquals(before,context.getSharedPreferences("catalog",0).getAll());
+        AccessibilityNodeInfo row=awaitLabel("提款測試",false);while(row!=null&&!row.isClickable())row=row.getParent();assertNotNull(row);assertTrue(row.performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("轉帳更多操作",true);awaitLabel("Test bank → Test cash",false);transferMenuOnlyOffersVoid("transfer-menu-from-ledger.png");assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);
+        assertTrue(awaitLabel("開啟收支全貌檢視",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("提款測試",false);awaitLabel("收入 $25｜支出 $0",false);assertTrue(clickableRow("提款測試").performAction(AccessibilityNodeInfo.ACTION_CLICK));transferMenuOnlyOffersVoid("transfer-menu-from-overview.png");assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支全貌",false);assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("收支紀錄",false);
+        assertTrue(awaitLabel("已撤銷／作廢",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("已撤銷 · 存款測試",false);assertTrue(clickableRow("已撤銷 · 存款測試").performAction(AccessibilityNodeInfo.ACTION_CLICK));awaitLabel("重複記錄",false);assertNull("Voided transfers have no actions",labelled(activeAppRoot(),"轉帳更多操作",true));assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));
+        listSection(2,1);awaitLabel("轉帳 $3,000",false);awaitLabel("2026-11 · 轉帳 $3,000",false);assertTrue(clickableRow("提款測試").performAction(AccessibilityNodeInfo.ACTION_CLICK));transferMenuOnlyOffersVoid("transfer-menu-from-transfers-warm.png");assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));switchStyle(true);assertTrue(clickableRow("提款測試").performAction(AccessibilityNodeInfo.ACTION_CLICK));transferMenuOnlyOffersVoid("transfer-menu-from-transfers-tech.png");assertTrue(awaitLabel("返回上一頁",true).performAction(AccessibilityNodeInfo.ACTION_CLICK));assertEquals(before,context.getSharedPreferences("catalog",0).getAll());
     }
 
     @Test public void excludedIncomeAndExpenseCanBeEditedAndKeepCashAndHistory()throws Exception{
